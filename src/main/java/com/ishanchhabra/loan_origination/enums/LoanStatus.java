@@ -1,4 +1,12 @@
 package com.ishanchhabra.loan_origination.enums;
 
-public class LoanStatus {
+public enum LoanStatus {
+
+    DRAFT,
+    UNDER_REVIEW,
+    APPROVED,
+    REJECTED,
+    DISBURSED,
+    EXIT
+
 }

@@ -52,4 +52,12 @@ public class GlobalExceptionHandler {
                         "message", "Database operation failed"
                 ));
     }
+
+    @ExceptionHandler(DuplicateLoanException.class)
+    public ResponseEntity<?> handleDuplicateLoan(
+            DuplicateLoanException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", ex.getMessage()));
+    }
 }
