@@ -1,13 +1,20 @@
 
 package com.ishanchhabra.loan_origination.controller;
 
+import com.ishanchhabra.loan_origination.dto.DecisionRequest;
 import com.ishanchhabra.loan_origination.model.LoanApplication;
+import com.ishanchhabra.loan_origination.service.CreditDecisionService;
+import com.ishanchhabra.loan_origination.service.DisbursementService;
 import com.ishanchhabra.loan_origination.service.LoanApplicationService;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.util.Map;
 
@@ -16,11 +23,17 @@ import java.util.Map;
 public class LoanApplicationController {
 
     private final LoanApplicationService loanApplicationService;
+    private final CreditDecisionService creditDecisionService;
+    private final DisbursementService disbursementService;
 
     public LoanApplicationController(
-            LoanApplicationService loanApplicationService) {
+            LoanApplicationService loanApplicationService,
+            CreditDecisionService creditDecisionService,
+            DisbursementService disbursementService) {
 
         this.loanApplicationService = loanApplicationService;
+        this.creditDecisionService = creditDecisionService;
+        this.disbursementService = disbursementService;
     }
 
     // 1. Create a new loan application
@@ -94,7 +107,7 @@ public class LoanApplicationController {
     }
     @PostMapping("/{id}/submit")
     public ResponseEntity<?> submitApplication(
-            @PathVariable long id, @RequestBody SubmissionRequest request) throws SQLException {
+            @PathVariable long id, @RequestBody UserCodeRequest request) throws SQLException {
 
         return ResponseEntity.ok(loanApplicationService.submitApplication(id, request.userCode()));
     }
@@ -105,6 +118,46 @@ public class LoanApplicationController {
         return ResponseEntity.ok(loanApplicationService.getApplicationHistory(id));
     }
 
-    public record SubmissionRequest(String userCode) {
+    @PostMapping("/{id}/approve")
+    public ResponseEntity<?> approve(@PathVariable long id, @RequestBody DecisionRequest request)
+            throws SQLException {
+
+        return ResponseEntity.ok(creditDecisionService.approve(id, request));
+    }
+
+    @PostMapping("/{id}/reject")
+    public ResponseEntity<?> reject(@PathVariable long id, @RequestBody DecisionRequest request)
+            throws SQLException {
+
+        return ResponseEntity.ok(creditDecisionService.reject(id, request));
+    }
+
+    @GetMapping("/{id}/form")
+    public ResponseEntity<byte[]> downloadForm(@PathVariable long id) throws SQLException {
+
+        CreditDecisionService.FormDownload form = creditDecisionService.getForm(id);
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "html", StandardCharsets.UTF_8))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(form.filename()).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .header("X-Content-Type-Options", "nosniff")
+                .body(form.content());
+    }
+
+    @PostMapping("/{id}/disburse")
+    public ResponseEntity<?> disburse(@PathVariable long id, @RequestBody UserCodeRequest request)
+            throws SQLException {
+
+        return ResponseEntity.ok(disbursementService.disburse(id, request.userCode()));
+    }
+
+    @GetMapping("/{id}/disbursement")
+    public ResponseEntity<?> getDisbursement(@PathVariable long id) throws SQLException {
+
+        return ResponseEntity.ok(disbursementService.getDisbursement(id));
+    }
+
+    public record UserCodeRequest(String userCode) {
     }
 }

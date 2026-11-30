@@ -271,7 +271,44 @@ public class LoanApplicationDAO {
         }
     }
 
-    // 7. Convert database row into Java object
+    public void saveCreditDecision(Connection connection, LoanApplication application)
+            throws SQLException {
+
+        String sql = """
+                UPDATE loan_application
+                SET status = ?, decided_at = ?, reviewer_code = ?, decision_reason = ?, form_path = ?
+                WHERE application_id = ? AND status = 'UNDER_REVIEW'
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, application.getStatus().name());
+            statement.setTimestamp(2, Timestamp.valueOf(application.getDecidedAt()));
+            statement.setString(3, application.getReviewerCode());
+            statement.setString(4, application.getDecisionReason());
+            statement.setString(5, application.getFormPath());
+            statement.setLong(6, application.getApplicationId());
+
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Failed to save credit decision");
+            }
+        }
+    }
+
+    public void markDisbursed(Connection connection, long applicationId) throws SQLException {
+
+        String sql = """
+                UPDATE loan_application SET status = 'DISBURSED'
+                WHERE application_id = ? AND status = 'APPROVED'
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, applicationId);
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Failed to mark application as disbursed");
+            }
+        }
+    }
+
     private LoanApplication mapRow(ResultSet rs)
             throws SQLException {
 

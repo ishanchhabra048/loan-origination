@@ -38,6 +38,7 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -66,7 +67,7 @@ class LoanSubmissionIntegrationTest {
     @BeforeEach
     void setUp() throws SQLException {
         mvc = MockMvcBuilders.standaloneSetup(
-                        new LoanApplicationController(service),
+                        new LoanApplicationController(service, mock(CreditDecisionService.class), mock(DisbursementService.class)),
                         new ProductConfigController(new ProductConfigService(productConfigDAO)),
                         new CustomerController(new CustomerService(customerDAO, clock)))
                 .setControllerAdvice(new GlobalExceptionHandler())

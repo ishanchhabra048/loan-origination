@@ -37,3 +37,6 @@ build/
 /docs/Newgen_Codex_Plan/
 /Newgen_Codex_Plan/
 /Newgen_Codex_Daywise_Plan*.zip
+
+# Generated application forms
+/var/loan-forms/
