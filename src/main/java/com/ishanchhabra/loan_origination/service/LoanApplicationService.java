@@ -1,20 +1,29 @@
 
 package com.ishanchhabra.loan_origination.service;
 
+import com.ishanchhabra.loan_origination.dao.ApplicationHistoryDAO;
 import com.ishanchhabra.loan_origination.dao.CustomerDAO;
 import com.ishanchhabra.loan_origination.dao.ProductConfigDAO;
 import com.ishanchhabra.loan_origination.dao.LoanApplicationDAO;
 
+import com.ishanchhabra.loan_origination.model.ApplicationHistory;
+import com.ishanchhabra.loan_origination.model.Customer;
+import com.ishanchhabra.loan_origination.model.EligibilityResult;
 import com.ishanchhabra.loan_origination.model.LoanApplication;
 import com.ishanchhabra.loan_origination.model.ProductConfig;
 import com.ishanchhabra.loan_origination.enums.LoanStatus;
 import com.ishanchhabra.loan_origination.exception.DuplicateLoanException;
 import com.ishanchhabra.loan_origination.utility.BusinessClock;
 
+import com.ishanchhabra.loan_origination.utility.DbConnectionFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.sql.Connection;
 import java.sql.SQLException;
+import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.List;
 
@@ -25,17 +34,26 @@ public class LoanApplicationService {
     private final CustomerDAO customerDAO;
     private final ProductConfigDAO productConfigDAO;
     private final BusinessClock businessClock;
+    private final DbConnectionFactory connectionFactory;
+    private final EligibilityService eligibilityService;
+    private final ApplicationHistoryDAO applicationHistoryDAO;
 
     public LoanApplicationService(
             LoanApplicationDAO loanApplicationDAO,
             CustomerDAO customerDAO,
             ProductConfigDAO productConfigDAO,
-            BusinessClock businessClock) {
+            BusinessClock businessClock,
+            DbConnectionFactory connectionFactory,
+            EligibilityService eligibilityService,
+            ApplicationHistoryDAO applicationHistoryDAO) {
 
         this.loanApplicationDAO = loanApplicationDAO;
         this.customerDAO = customerDAO;
         this.productConfigDAO = productConfigDAO;
         this.businessClock = businessClock;
+        this.connectionFactory = connectionFactory;
+        this.eligibilityService = eligibilityService;
+        this.applicationHistoryDAO = applicationHistoryDAO;
     }
 
     // 1. Create a new DRAFT application
@@ -175,8 +193,8 @@ public class LoanApplicationService {
         // Allow editing only in DRAFT
         if (existing.getStatus() != LoanStatus.DRAFT) {
 
-            throw new IllegalArgumentException(
-                    "Only DRAFT applications can be edited");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Only DRAFT applications can be edited");
         }
 
         // Validate updated loan details
@@ -191,9 +209,116 @@ public class LoanApplicationService {
 
         if (!updated) {
 
-            throw new IllegalArgumentException(
-                    "Application could not be updated");
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Application is no longer editable");
         }
+    }
+    //Validate application ID and employee code
+    //
+    //Open database connection
+    //Disable auto-commit
+    //
+    //TRY:
+    //
+    //    Fetch and lock loan application
+    //    Check application exists
+    //    Check application is DRAFT
+    //
+    //    Fetch customer
+    //    Fetch product configuration
+    //
+    //    Generate submission timestamp
+    //
+    //    Perform eligibility assessment
+    //
+    //    Decide UNDER_REVIEW or REJECTED
+    //
+    //    Update Java application object
+    //
+    //    Execute SQL UPDATE for loan application
+    //
+    //    Execute SQL INSERT for application history
+    //
+    //    Retrieve updated application
+    //
+    //    COMMIT transaction
+    //
+    //    Return updated application
+    //
+    //CATCH:
+    //
+    //    ROLLBACK transaction
+    //    Throw original exception
+    //
+    //Automatically close connection
+    public LoanApplication submitApplication(long applicationId, String userCode)
+            throws SQLException {
+
+        if (applicationId <= 0) {
+            throw new IllegalArgumentException("Invalid application ID");
+        }
+        if (userCode == null || userCode.isBlank() || userCode.strip().length() > 30) {
+            throw new IllegalArgumentException("A user code of up to 30 characters is required");
+        }
+
+        try (Connection connection = connectionFactory.getConnection()) {
+            connection.setAutoCommit(false);
+
+            try {
+                LoanApplication application = loanApplicationDAO.findByIdForUpdate(connection, applicationId);
+                if (application == null) {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan application does not exist");
+                }
+                if (application.getStatus() != LoanStatus.DRAFT) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "Only DRAFT applications can be submitted");
+                }
+
+                Customer customer = customerDAO.findByIdForShare(connection, application.getCustomerId());
+                if (customer == null) {
+                    throw new SQLException("Loan application customer could not be loaded");
+                }
+                ProductConfig config = productConfigDAO.findByProductForShare(connection, application.getProduct());
+
+                LocalDateTime submittedAt = businessClock.now().withNano(0);
+                EligibilityResult assessment = eligibilityService.assess(
+                        application, customer, config, submittedAt.toLocalDate());
+                LoanStatus newStatus = assessment.eligible() ? LoanStatus.UNDER_REVIEW : LoanStatus.REJECTED;
+
+                application.setAnnualInterestRate(config.getAnnualRate());
+                application.setProposedEmi(assessment.proposedEmi());
+                application.setFoirPercentage(assessment.foirPercentage());
+                application.setEligible(assessment.eligible());
+                // Each reason occupies one line. An empty string represents a passing assessment.
+                application.setEligibilityReasons(String.join("\n", assessment.reasons()));
+                application.setSubmittedAt(submittedAt);
+                application.setStatus(newStatus);
+
+                loanApplicationDAO.saveSubmission(connection, application);
+                applicationHistoryDAO.save(connection, new ApplicationHistory(
+                        null, applicationId, "SUBMIT", LoanStatus.DRAFT, newStatus,
+                        userCode.strip(), submittedAt,
+                        assessment.eligible() ? "Eligibility checks passed" : "Eligibility checks failed"));
+
+                LoanApplication submitted = loanApplicationDAO.findByIdForUpdate(connection, applicationId);
+                connection.commit();
+                return submitted;
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackError) {
+                    ex.addSuppressed(rollbackError);
+                }
+                throw ex;
+            }
+        }
+    }
+
+    public List<ApplicationHistory> getApplicationHistory(long applicationId) throws SQLException {
+
+        if (getApplicationById(applicationId) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Loan application does not exist");
+        }
+        return applicationHistoryDAO.findByApplicationId(applicationId);
     }
 
     // 6. Validate basic loan details

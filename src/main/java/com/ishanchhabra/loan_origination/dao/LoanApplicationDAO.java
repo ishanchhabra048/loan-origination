@@ -94,27 +94,39 @@ public class LoanApplicationDAO {
     }
 
     // 2. Find loan application by ID
-    public LoanApplication findById(long applicationId)
-            throws SQLException {
+    public LoanApplication findById(long applicationId) throws SQLException {
+
+        try (Connection connection = connectionFactory.getConnection()) {
+            return findById(connection, applicationId, false);
+        }
+    }
+
+    public LoanApplication findByIdForUpdate(
+            Connection connection, long applicationId) throws SQLException {
+
+        return findById(connection, applicationId, true);
+    }
+
+    private LoanApplication findById(
+            Connection connection, long applicationId, boolean lock) throws SQLException {
 
         String sql = """
                 SELECT * FROM loan_application
                 WHERE application_id = ?
                 """;
+        if (lock) {
+            sql += "FOR UPDATE";
+        }
 
-        try (Connection connection = connectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, applicationId);
 
             try (ResultSet rs = statement.executeQuery()) {
-
                 if (rs.next()) {
                     return mapRow(rs);
                 }
             }
         }
-
         return null;
     }
 
@@ -230,6 +242,32 @@ public class LoanApplicationDAO {
             int rowsAffected = statement.executeUpdate();
 
             return rowsAffected == 1;
+        }
+    }
+
+    public void saveSubmission(Connection connection, LoanApplication application)
+            throws SQLException {
+
+        String sql = """
+                UPDATE loan_application
+                SET annual_interest_rate = ?, proposed_emi = ?, foir_percentage = ?,
+                    eligible = ?, eligibility_reasons = ?, submitted_at = ?, status = ?
+                WHERE application_id = ? AND status = 'DRAFT'
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setBigDecimal(1, application.getAnnualInterestRate());
+            statement.setBigDecimal(2, application.getProposedEmi());
+            statement.setBigDecimal(3, application.getFoirPercentage());
+            statement.setBoolean(4, application.getEligible());
+            statement.setString(5, application.getEligibilityReasons());
+            statement.setTimestamp(6, Timestamp.valueOf(application.getSubmittedAt()));
+            statement.setString(7, application.getStatus().name());
+            statement.setLong(8, application.getApplicationId());
+
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Failed to save loan submission");
+            }
         }
     }
 

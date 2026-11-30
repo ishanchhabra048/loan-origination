@@ -31,3 +31,9 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Private implementation plans
+/docs/implementation-plan/
+/docs/Newgen_Codex_Plan/
+/Newgen_Codex_Plan/
+/Newgen_Codex_Daywise_Plan*.zip

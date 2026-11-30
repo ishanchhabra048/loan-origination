@@ -68,25 +68,37 @@ public class CustomerDAO {
     // 2. Find customer by ID
     public Customer findById(long customerId) throws SQLException {
 
+        try (Connection connection = connectionFactory.getConnection()) {
+            return findById(connection, customerId, false);
+        }
+    }
+
+    public Customer findByIdForShare(
+            Connection connection, long customerId) throws SQLException {
+
+        return findById(connection, customerId, true);
+    }
+
+    private Customer findById(
+            Connection connection, long customerId, boolean lock) throws SQLException {
+
         String sql = """
                 SELECT * FROM customer
                 WHERE customer_id = ?
                 """;
+        if (lock) {
+            sql += "FOR SHARE";
+        }
 
-        try (Connection connection = connectionFactory.getConnection();
-             PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
-
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, customerId);
 
             try (ResultSet rs = statement.executeQuery()) {
-
                 if (rs.next()) {
                     return mapRow(rs);
                 }
             }
         }
-
         return null;
     }
 

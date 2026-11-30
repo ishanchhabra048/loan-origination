@@ -92,4 +92,19 @@ public class LoanApplicationController {
                 )
         );
     }
+    @PostMapping("/{id}/submit")
+    public ResponseEntity<?> submitApplication(
+            @PathVariable long id, @RequestBody SubmissionRequest request) throws SQLException {
+
+        return ResponseEntity.ok(loanApplicationService.submitApplication(id, request.userCode()));
+    }
+
+    @GetMapping("/{id}/history")
+    public ResponseEntity<?> getApplicationHistory(@PathVariable long id) throws SQLException {
+
+        return ResponseEntity.ok(loanApplicationService.getApplicationHistory(id));
+    }
+
+    public record SubmissionRequest(String userCode) {
+    }
 }

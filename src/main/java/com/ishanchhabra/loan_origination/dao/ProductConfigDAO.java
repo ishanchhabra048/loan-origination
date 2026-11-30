@@ -24,27 +24,39 @@ public class ProductConfigDAO {
     }
 
     // 1. Find configuration by loan product
-    public ProductConfig findByProduct(LoanProduct product)
-            throws SQLException {
+    public ProductConfig findByProduct(LoanProduct product) throws SQLException {
+
+        try (Connection connection = connectionFactory.getConnection()) {
+            return findByProduct(connection, product, false);
+        }
+    }
+
+    public ProductConfig findByProductForShare(
+            Connection connection, LoanProduct product) throws SQLException {
+
+        return findByProduct(connection, product, true);
+    }
+
+    private ProductConfig findByProduct(
+            Connection connection, LoanProduct product, boolean lock) throws SQLException {
 
         String sql = """
                 SELECT * FROM product_config
                 WHERE product_code = ?
                 """;
+        if (lock) {
+            sql += "FOR SHARE";
+        }
 
-        try (Connection connection = connectionFactory.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
-
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, product.name());
 
             try (ResultSet rs = statement.executeQuery()) {
-
                 if (rs.next()) {
                     return mapRow(rs);
                 }
             }
         }
-
         return null;
     }
 
