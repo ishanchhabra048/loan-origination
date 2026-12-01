@@ -52,3 +52,18 @@ Send `POST /api/utilities/overdue-review/run` with no body to run it immediately
 The UTF-8 export is named `pending_reviews_YYYYMMDD.csv`. Every pending review appears, including those with `OverdueFlag=No`. A successful export replaces that business date's previous file with a complete snapshot. When multiple instances share an output directory, the last completed export wins.
 
 If processing fails before commit, the service attempts rollback, logs `FAILED` with zero committed counts, and leaves the CSV alone. If the commit outcome is unknown, it logs `PARTIAL` with the number of reviews checked and zero confirmed new alerts, and skips the export. A later run can safely retry because alerts have a unique key. If only CSV export fails, the log records `PARTIAL` and preserves the committed counts. A connection-close error after a confirmed commit is logged and the export still runs. Runs are logged on a separate connection. A database outage can prevent the log itself from being saved. The alerts and run logs are retained in MySQL.
+
+## Core data push utility
+
+Day 5B polls MySQL for `DISBURSED` applications. The job locks and rechecks each loan, copies its customer, approved amount, and disbursement data into `ng_core_banking`, then records the direct `DISBURSED` to `EXIT` transition with an application history entry by `SYSTEM`. The database writes for each loan share one transaction. The original disbursement remains available through its existing endpoint.
+
+| Spring property | Default | Purpose |
+| --- | --- | --- |
+| `app.core-data-push.enabled` | `true` | Enables polling when the application starts. Automated tests disable it. |
+| `app.core-data-push.interval-seconds` | `10` | Positive delay in seconds after a poll finishes. The first poll starts when the app is ready. |
+
+Every poll checks the current status in MySQL. A failed loan can retry on the next poll or after a restart, and it does not stop the other loans. A matching existing core row is retained and the loan can move to `EXIT`. A conflicting row is reported and left intact. If commit cannot be confirmed, the next poll checks the persisted status and unique application key before acting.
+
+For a manual demonstration, start the app with polling enabled and use an existing `DISBURSED` application ID. Verify `EXIT` via `GET /api/loans/{id}`, the `CORE_DATA_PUSH` action via `GET /api/loans/{id}/history`, and one row in `ng_core_banking` for that ID. No extra REST endpoint is needed.
+
+Nonempty polls and input query failures are logged to `utility_run` under `CORE_DATA_PUSH`. The processed count records confirmed completions. Empty polls produce no log rows. If the database is unavailable, the job can still log the failure to the application log. Review or archive older utility logs operationally, since recurring failures can keep adding rows.

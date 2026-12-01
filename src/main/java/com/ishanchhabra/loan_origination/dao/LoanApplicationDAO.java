@@ -309,6 +309,20 @@ public class LoanApplicationDAO {
         }
     }
 
+    public void markExited(Connection connection, long applicationId) throws SQLException {
+        String sql = """
+                UPDATE loan_application SET status = 'EXIT'
+                WHERE application_id = ? AND status = 'DISBURSED'
+                """;
+
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, applicationId);
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Failed to mark application as exited");
+            }
+        }
+    }
+
     private LoanApplication mapRow(ResultSet rs)
             throws SQLException {
 
