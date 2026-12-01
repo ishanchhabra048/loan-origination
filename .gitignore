@@ -40,3 +40,7 @@ build/
 
 # Generated application forms
 /var/loan-forms/
+
+# Generated overdue review CSVs
+/var/pending-reviews/
+pending_reviews_????????.csv

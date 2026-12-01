@@ -34,3 +34,21 @@ Approval writes a new HTML file before committing the decision. A failure before
 ## Tests
 
 Provide the same database configuration when running the Spring context test. Set `LOAN_TEST_DB_URL`, `LOAN_TEST_DB_USER`, and, if required, `LOAN_TEST_DB_PASSWORD` to run the integration tests on a dedicated MySQL database initialized with the application schema. The integration tests insert fictional records into the selected database. Run `.\mvnw.cmd test` on Windows.
+
+## Overdue review utility
+
+The utility checks all applications still in `UNDER_REVIEW`. It uses the configured business date, so a review pending for two calendar days is not overdue and a review pending for three days is. It never changes loan status. The database keeps one `REVIEW_OVERDUE` alert per application.
+
+| Spring property | Default | Purpose |
+| --- | --- | --- |
+| `app.overdue-review.enabled` | `true` | Enables the daily scheduler. The manual endpoint remains available when disabled. |
+| `app.overdue-review.time` | `09:00` | Daily run time in Asia/Kolkata, in 24-hour format. |
+| `app.overdue-review.csv-directory` | `var/pending-reviews` | Private output directory. Keep it outside public static file roots. |
+
+When the app is ready, the scheduler waits until the next configured time in Asia/Kolkata and then runs every 24 hours. The existing BusinessClock controls the business date used by the utility. It does not replay missed runs while the app was stopped. The automated Spring context test disables scheduling.
+
+Send `POST /api/utilities/overdue-review/run` with no body to run it immediately. The response includes `result`, `applicationsProcessed`, `alertsCreated`, and the execution log details. `SUCCESS` and `PARTIAL` return HTTP 200. `FAILED` returns HTTP 500. Use `GET /api/utilities/overdue-review/alerts` and `GET /api/utilities/overdue-review/runs` to view stored records.
+
+The UTF-8 export is named `pending_reviews_YYYYMMDD.csv`. Every pending review appears, including those with `OverdueFlag=No`. A successful export replaces that business date's previous file with a complete snapshot. When multiple instances share an output directory, the last completed export wins.
+
+If processing fails before commit, the service attempts rollback, logs `FAILED` with zero committed counts, and leaves the CSV alone. If the commit outcome is unknown, it logs `PARTIAL` with the number of reviews checked and zero confirmed new alerts, and skips the export. A later run can safely retry because alerts have a unique key. If only CSV export fails, the log records `PARTIAL` and preserves the committed counts. A connection-close error after a confirmed commit is logged and the export still runs. Runs are logged on a separate connection. A database outage can prevent the log itself from being saved. The alerts and run logs are retained in MySQL.
