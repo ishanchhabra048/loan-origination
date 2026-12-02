@@ -199,7 +199,7 @@ Run `npm run build` to create `dist/`. Stop the dev server before running
 
 Sign in as an ADMIN or USER. Both roles can open Dashboard, Customers, and Loan
 Applications. ADMIN also sees Credit Review, Disbursements, Reports, and
-Utilities. The loan, credit review, disbursement, report, and utility sections
+Utilities. The credit review, disbursement, report, and utility sections
 are placeholders until their frontend phases.
 Refresh a selected route to confirm the session and route are restored.
 As a USER, open `/reports` directly to verify that access is denied while the
@@ -215,6 +215,11 @@ Use **New Customer** to register an employee-managed customer record. The
 confirmation shows the assigned ID and links to the details page. The details
 page shows the customer record and associated loan applications in read-only
 form. Search results keep address and KYC details off the table.
+
+On **Loan Applications**, filter by product or status, or open a loan to view
+its details and history. Create a draft from this list or from a customer
+record. Both employee roles can edit and submit drafts. The backend returns the
+stored EMI, FOIR, eligibility result, and any reasons after submission.
 
 The app stores the JWT in sessionStorage, typically scoped to the browser tab.
 It survives a refresh and is available to scripts on the same origin, so an XSS

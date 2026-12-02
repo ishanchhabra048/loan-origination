@@ -6,8 +6,12 @@ import CustomerDetailsPage from './pages/CustomerDetailsPage';
 import CustomersPage from './pages/CustomersPage';
 import Dashboard from './pages/Dashboard';
 import LoginPage from './pages/LoginPage';
+import LoanDetailsPage from './pages/LoanDetailsPage';
+import LoanFormPage from './pages/LoanFormPage';
+import LoansPage from './pages/LoansPage';
 import PlaceholderPage from './pages/PlaceholderPage';
 import './pages/customers.css';
+import './pages/loans.css';
 
 export default function App() {
   return (
@@ -19,7 +23,10 @@ export default function App() {
           <Route path="/customers" element={<CustomersPage />} />
           <Route path="/customers/new" element={<CreateCustomerPage />} />
           <Route path="/customers/:id" element={<CustomerDetailsPage />} />
-          <Route path="/loans" element={<PlaceholderPage title="Loan Applications" />} />
+          <Route path="/loans" element={<LoansPage />} />
+          <Route path="/loans/new" element={<LoanFormPage />} />
+          <Route path="/loans/:id" element={<LoanDetailsPage />} />
+          <Route path="/loans/:id/edit" element={<LoanFormPage />} />
           <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
             <Route path="/credit-review" element={<PlaceholderPage title="Credit Review" />} />
             <Route path="/disbursements" element={<PlaceholderPage title="Disbursements" />} />

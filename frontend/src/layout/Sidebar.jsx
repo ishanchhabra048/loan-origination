@@ -19,7 +19,7 @@ export default function Sidebar({ menuOpen, onNavigate }) {
     <nav id="main-navigation" className={menuOpen ? 'sidebar sidebar-open' : 'sidebar'}
       aria-label="Main navigation">
       {visibleLinks.map(({ path, label }) => (
-        <NavLink key={path} to={path} end={path !== '/customers'} onClick={onNavigate}>{label}</NavLink>
+        <NavLink key={path} to={path} end={path !== '/customers' && path !== '/loans'} onClick={onNavigate}>{label}</NavLink>
       ))}
     </nav>
   );

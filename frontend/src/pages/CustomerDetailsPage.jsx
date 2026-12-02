@@ -50,7 +50,10 @@ function CustomerDetails({ id }) {
     <>
       <header className="customer-heading">
         <h1>Customer details</h1>
-        <Link to="/customers">Back to customer search</Link>
+        <div className="customer-actions">
+          {customer && <Link className="app-button customer-action" to={'/loans/new?customerId=' + customer.customerId}>New loan application</Link>}
+          <Link to="/customers">Back to customer search</Link>
+        </div>
       </header>
       <section className="app-panel customer-panel">
         {!validId && <p className="error-message" role="alert">Invalid customer ID.</p>}

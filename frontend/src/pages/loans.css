@@ -1,0 +1,35 @@
+.loan-panel + .loan-panel { margin-top: 1rem; }
+.loan-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin-bottom: 1rem; }
+.loan-form, .loan-fields { display: grid; gap: 0.8rem; }
+.loan-form { max-width: 55rem; }
+.loan-form > button { justify-self: start; }
+.loan-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.loan-filters select, .loan-form select {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #a8b9cd;
+  border-radius: 0.4rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.loan-fields input, .loan-filters input { display: block; }
+.loan-filters label { margin: 0; }
+.loan-links a + a { margin-left: 0.7rem; }
+.loan-config { background: #f3f6fa; border-radius: 0.5rem; padding: 0.85rem; }
+.loan-config h3, .loan-reasons h3 { margin: 0 0 0.6rem; font-size: 1rem; }
+.loan-config p { margin: 0.7rem 0 0; }
+.loan-form .loan-checkbox { display: flex; align-items: center; gap: 0.5rem; }
+.loan-checkbox input { width: auto; }
+.loan-submit, .loan-reasons { margin-top: 1rem; }
+.loan-reasons ul { margin-bottom: 0; }
+.loan-customer-results { display: grid; gap: 0.4rem; list-style: none; padding: 0; }
+.loan-history td:last-child { white-space: normal; min-width: 12rem; }
+.loan-panel button:disabled { opacity: 0.65; cursor: wait; }
+
+@media (max-width: 38rem) {
+  .loan-filters { display: grid; }
+  .loan-filters button { justify-self: start; }
+}
