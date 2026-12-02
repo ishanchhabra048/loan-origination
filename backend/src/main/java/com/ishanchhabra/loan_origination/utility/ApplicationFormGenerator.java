@@ -95,39 +95,135 @@ public class ApplicationFormGenerator {
         return """
                 <!doctype html>
                 <html lang="en">
-                <head><meta charset="utf-8"><title>Loan application form</title></head>
+                <head>
+                    <meta charset="utf-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1">
+                    <title>Loan application form</title>
+                    <style>
+                        * { box-sizing: border-box; }
+                        body {
+                            margin: 0; padding: 28px 16px; background: #edf0f4;
+                            color: #172a40; font: 15px/1.45 Arial, sans-serif;
+                        }
+                        .document {
+                            max-width: 210mm; margin: 0 auto; background: white;
+                            border: 1px solid #ccd5df; overflow-wrap: anywhere;
+                        }
+                        header { background: #102b4e; color: white; padding: 24px 28px; }
+                        .brand { margin: 0 0 5px; font-weight: bold; }
+                        h1 { margin: 0; font-size: 28px; }
+                        .reference { margin: 0 0 16px; font-size: 18px; }
+                        .reference span { display: block; color: #43566a; font-size: 13px; }
+                        .status {
+                            display: inline-block; padding: 3px 9px; background: #f0f4fa;
+                            color: #102b4e; border: 1px solid #b9c9dc; border-radius: 4px;
+                            font-size: 13px; font-weight: bold;
+                        }
+                        main { padding: 22px 28px; }
+                        section { margin-top: 18px; }
+                        h2 {
+                            margin: 0 0 8px; padding: 5px 0; border-bottom: 1px solid #ccd5df;
+                            font-size: 16px; color: #102b4e;
+                        }
+                        dl { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; }
+                        dt { color: #43566a; font-size: 13px; }
+                        dd { margin: 1px 0 0; font-weight: bold; }
+                        .highlights > div { padding: 8px 12px; background: #eef3f9; border: 1px solid #ccd5df; }
+                        .highlights dd { font-size: 20px; color: #102b4e; }
+                        .remarks { grid-column: 1 / -1; }
+                        .remarks dd { white-space: pre-wrap; font-weight: normal; }
+                        footer {
+                            padding: 12px 28px; background: #f4f6f8;
+                            border-top: 1px solid #ccd5df; color: #43566a; font-size: 12px;
+                        }
+                        @media screen and (max-width: 520px) {
+                            header, main, footer { padding-left: 16px; padding-right: 16px; }
+                            dl { grid-template-columns: minmax(0, 1fr); }
+                        }
+                        @page { size: A4; margin: 13mm; }
+                        @media print {
+                            body { background: white; padding: 0; font-size: 10pt; }
+                            .document { max-width: none; border: 0; }
+                            header, footer { padding: 9px 0; background: white; color: #102b4e; }
+                            header { border-bottom: 2px solid #102b4e; }
+                            main { padding: 9px 0; }
+                            section { margin-top: 12px; }
+                            h2 { break-after: avoid; }
+                            dl > div, header, footer { break-inside: avoid; }
+                            .status, .highlights > div { background: white; }
+                        }
+                    </style>
+                </head>
                 <body>
-                <h1>Loan application form</h1>
-                <dl>
-                <dt>Application number</dt><dd>%s</dd>
-                <dt>Customer name</dt><dd>%s</dd>
-                <dt>Product</dt><dd>%s</dd>
-                <dt>Approved amount</dt><dd>%s</dd>
-                <dt>Tenure</dt><dd>%d months</dd>
-                <dt>Monthly income</dt><dd>%s</dd>
-                <dt>Existing monthly obligations</dt><dd>%s</dd>
-                <dt>Annual interest rate</dt><dd>%s%%</dd>
-                <dt>Proposed EMI</dt><dd>%s</dd>
-                <dt>FOIR</dt><dd>%s%%</dd>
-                <dt>Reviewer</dt><dd>%s</dd>
-                <dt>Decision date and time</dt><dd>%s</dd>
-                <dt>Status at decision</dt><dd>APPROVED</dd>
-                </dl>
+                <article class="document">
+                    <header>
+                        <p class="brand">Loan Origination System</p>
+                        <h1>Loan application form</h1>
+                        <span class="status" aria-label="Status at decision: APPROVED">APPROVED</span>
+                    </header>
+                    <main>
+                        <p class="reference"><span>Application number</span><strong>%s</strong></p>
+                        <dl class="highlights">
+                            <div><dt>Approved amount</dt><dd>%s</dd></div>
+                            <div><dt>Proposed EMI</dt><dd>%s</dd></div>
+                        </dl>
+                        <section>
+                            <h2>Applicant Information</h2>
+                            <dl>
+                                <div><dt>Customer name</dt><dd>%s</dd></div>
+                                <div><dt>Customer ID</dt><dd>%s</dd></div>
+                                <div><dt>Monthly income</dt><dd>%s</dd></div>
+                                <div><dt>Existing monthly obligations</dt><dd>%s</dd></div>
+                            </dl>
+                        </section>
+                        <section>
+                            <h2>Approved Loan Details</h2>
+                            <dl>
+                                <div><dt>Product</dt><dd>%s</dd></div>
+                                <div><dt>Tenure</dt><dd>%d months</dd></div>
+                                <div><dt>Annual interest rate</dt><dd>%s%%</dd></div>
+                                <div><dt>Branch name</dt><dd>%s</dd></div>
+                                <div><dt>Branch code</dt><dd>%s</dd></div>
+                            </dl>
+                        </section>
+                        <section>
+                            <h2>Eligibility Assessment</h2>
+                            <dl><div><dt>FOIR</dt><dd>%s%%</dd></div></dl>
+                        </section>
+                        <section>
+                            <h2>Credit Approval Information</h2>
+                            <dl>
+                                <div><dt>Reviewer</dt><dd>%s</dd></div>
+                                <div><dt>Decision date and time</dt><dd>%s</dd></div>
+                                <div class="remarks"><dt>Decision remarks</dt><dd>%s</dd></div>
+                            </dl>
+                        </section>
+                    </main>
+                    <footer>System-generated document from the Loan Origination System.</footer>
+                </article>
                 </body>
                 </html>
                 """.formatted(
                 HtmlUtils.htmlEscape(loan.getApplicationNumber()),
-                HtmlUtils.htmlEscape(customerName),
-                loan.getProduct().name(),
                 formatInr(loan.getRequestedAmount()),
-                loan.getTenureMonths(),
+                formatInr(loan.getProposedEmi()),
+                HtmlUtils.htmlEscape(customerName),
+                loan.getCustomerId() == null ? "—" : loan.getCustomerId(),
                 formatInr(loan.getMonthlyIncome()),
                 formatInr(loan.getExistingMonthlyObligations()),
+                loan.getProduct().name(),
+                loan.getTenureMonths(),
                 twoDecimals(loan.getAnnualInterestRate()),
-                formatInr(loan.getProposedEmi()),
+                optionalText(loan.getBranchName()),
+                optionalText(loan.getBranchCode()),
                 twoDecimals(loan.getFoirPercentage()),
                 HtmlUtils.htmlEscape(loan.getReviewerCode()),
-                loan.getDecidedAt().format(DateTimeFormatter.ofPattern("dd-MM-uuuu HH:mm:ss")));
+                loan.getDecidedAt().format(DateTimeFormatter.ofPattern("dd-MM-uuuu HH:mm:ss")),
+                optionalText(loan.getDecisionReason()));
+    }
+
+    private String optionalText(String value) {
+        return value == null || value.isBlank() ? "—" : HtmlUtils.htmlEscape(value);
     }
 
     private String formatInr(BigDecimal amount) {

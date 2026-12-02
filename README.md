@@ -199,8 +199,8 @@ Run `npm run build` to create `dist/`. Stop the dev server before running
 
 Sign in as an ADMIN or USER. Both roles can open Dashboard, Customers, and Loan
 Applications. ADMIN also sees Credit Review, Disbursements, Reports, and
-Utilities. The credit review, disbursement, report, and utility sections
-are placeholders until their frontend phases.
+Utilities. The report and utility sections are placeholders until their
+frontend phases.
 Refresh a selected route to confirm the session and route are restored.
 As a USER, open `/reports` directly to verify that access is denied while the
 session stays active. Log out and revisit `/dashboard` to confirm the redirect.
@@ -220,6 +220,12 @@ On **Loan Applications**, filter by product or status, or open a loan to view
 its details and history. Create a draft from this list or from a customer
 record. Both employee roles can edit and submit drafts. The backend returns the
 stored EMI, FOIR, eligibility result, and any reasons after submission.
+
+ADMIN employees can open **Credit Review** to approve eligible applications
+or reject with a reason. Open **Disbursements** to confirm a simulated payout
+for the full approved amount. Both roles can open loan details to view a
+recorded payout and download the backend-generated HTML form. Use **Refresh
+application** to see a later EXIT transition and its SYSTEM history entry.
 
 The app stores the JWT in sessionStorage, typically scoped to the browser tab.
 It survives a refresh and is available to scripts on the same origin, so an XSS

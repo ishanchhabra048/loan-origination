@@ -26,6 +26,9 @@ class ApplicationFormGeneratorTest {
         LoanApplication application = new LoanApplication();
         application.setApplicationId(42L);
         application.setApplicationNumber("LOAN-42");
+        application.setCustomerId(123L);
+        application.setBranchName("Central & <West>");
+        application.setBranchCode("W<1>");
         application.setProduct(LoanProduct.EDUCATION);
         application.setRequestedAmount(new BigDecimal("1000000"));
         application.setTenureMonths(84);
@@ -35,6 +38,7 @@ class ApplicationFormGeneratorTest {
         application.setProposedEmi(new BigDecimal("16601.18"));
         application.setFoirPercentage(new BigDecimal("17.28"));
         application.setReviewerCode("R<1>");
+        application.setDecisionReason("Verified <documents> & address");
         application.setDecidedAt(LocalDateTime.of(2026, 12, 1, 12, 30));
 
         application.setFormPath(generator.generate(application, "A & <B>"));
@@ -43,10 +47,16 @@ class ApplicationFormGeneratorTest {
         for (String expected : new String[] {
                 "LOAN-42", "EDUCATION", "INR 10,00,000.00", "84 months", "INR 1,25,000.00",
                 "INR 5,000.00", "10.00%", "INR 16,601.18", "17.28%", "01-12-2026 12:30:00",
-                "A &amp; &lt;B&gt;", "R&lt;1&gt;", "APPROVED"
+                "A &amp; &lt;B&gt;", "R&lt;1&gt;", "APPROVED",
+                "<dt>Customer ID</dt><dd>123</dd>", "Central &amp; &lt;West&gt;", "W&lt;1&gt;",
+                "Verified &lt;documents&gt; &amp; address", "Loan Origination System",
+                "Applicant Information", "Approved Loan Details", "Eligibility Assessment",
+                "Credit Approval Information", "System-generated document", "@media print", "size: A4"
         }) {
             assertTrue(form.contains(expected), expected);
         }
+        assertFalse(form.contains("<documents>"));
+        assertFalse(form.contains("<West>"));
     }
 
     @Test

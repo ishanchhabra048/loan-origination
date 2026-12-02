@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import api from '../api/client';
+import { useAuth } from '../auth/AuthContext';
 import { isCustomerId } from './customerUtils';
 import { loanError, loanStatus, money, timestamp } from './loanUtils';
 
@@ -11,6 +12,7 @@ export default function LoanDetailsPage() {
 }
 
 function LoanDetails({ id, initialNotice }) {
+  const { employee } = useAuth();
   const [loan, setLoan] = useState(null);
   const [customer, setCustomer] = useState(null);
   const [history, setHistory] = useState(null);
@@ -22,6 +24,17 @@ function LoanDetails({ id, initialNotice }) {
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [action, setAction] = useState('');
+  const [reason, setReason] = useState('');
+  const [processing, setProcessing] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState('');
+  const [disbursement, setDisbursement] = useState(null);
+  const [disbursementError, setDisbursementError] = useState('');
+  const isAdmin = employee.role === 'ADMIN';
+  const canReview = isAdmin && loan?.status === 'UNDER_REVIEW';
+  const canDisburse = isAdmin && loan?.status === 'APPROVED';
+  const wasDisbursed = ['DISBURSED', 'EXIT'].includes(loan?.status);
 
   useEffect(() => {
     if (!isCustomerId(id)) { setError('Invalid application ID.'); return; }
@@ -29,12 +42,21 @@ function LoanDetails({ id, initialNotice }) {
     const { signal } = controller;
     setError('');
     setHistoryError('');
+    setDisbursementError('');
 
     async function load() {
       try {
         const { data } = await api.get('/api/loans/' + id, { signal });
         if (signal.aborted) return;
         setLoan(data);
+
+        if (['DISBURSED', 'EXIT'].includes(data.status)) {
+          api.get('/api/loans/' + id + '/disbursement', { signal })
+            .then(({ data: record }) => { if (!signal.aborted) setDisbursement(record); })
+            .catch((failure) => {
+              if (!signal.aborted) setDisbursementError(loanError(failure, 'Could not load the disbursement.', 'Stored disbursement not found.'));
+            });
+        }
 
         api.get('/api/customers/' + data.customerId, { signal })
           .then(({ data: record }) => {
@@ -83,11 +105,83 @@ function LoanDetails({ id, initialNotice }) {
 
   const reasons = loan?.eligibilityReasons?.split('\n').filter(Boolean) ?? [];
 
+  function chooseAction(nextAction) {
+    setSubmitError('');
+    setReason('');
+    setAction(nextAction);
+  }
+
+  async function applyDecision(event) {
+    event.preventDefault();
+    if (processing || !action || error) return;
+    if (action === 'disburse' ? !canDisburse : !canReview || (action === 'approve' && loan.eligible !== true)) return;
+
+    const remarks = reason.trim();
+    if (action === 'reject' && !remarks) {
+      setSubmitError('Enter a rejection reason.');
+      return;
+    }
+
+    setProcessing(true);
+    setSubmitError('');
+    setNotice('');
+    try {
+      if (action === 'disburse') {
+        const { data } = await api.post('/api/loans/' + id + '/disburse');
+        setDisbursement(data);
+        setLoan({ ...loan, status: data.status });
+        setNotice('Disbursement recorded successfully.');
+      } else {
+        const { data } = await api.post('/api/loans/' + id + '/' + action, { reason: remarks });
+        setLoan(data);
+        setNotice(action === 'approve' ? 'Application approved.' : 'Application rejected.');
+      }
+      setAction('');
+      setHistory(null);
+      setRevision(revision + 1);
+    } catch (failure) {
+      setSubmitError(loanError(failure, 'Could not complete the action. Refresh to check the current status.'));
+      if (failure.response?.status === 409) {
+        setAction('');
+        setRevision(revision + 1);
+      }
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  async function downloadForm() {
+    if (downloading) return;
+    setDownloading(true);
+    setDownloadError('');
+    try {
+      const { data, headers } = await api.get('/api/loans/' + id + '/form', { responseType: 'blob' });
+      const filename = headers['content-disposition']?.match(/filename="?([a-z0-9-]+\.html)"?(?:;|$)/i)?.[1];
+      const url = URL.createObjectURL(data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename || 'loan-' + id + '.html';
+      document.body.append(link);
+      link.click();
+      link.remove();
+      // Let the browser start the download before releasing its temporary URL.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (failure) {
+      setDownloadError(loanError(failure, 'Could not download the application form.', 'Application form not found.'));
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   return (
     <>
       <header className="customer-heading">
         <h1>Application details</h1>
-        <Link to="/loans">Back to loan applications</Link>
+        <div className="customer-actions">
+          <Link to="/loans">Back to loan applications</Link>
+          {loan && <button type="button" className="app-button" disabled={processing || submitting}
+            onClick={() => setRevision(revision + 1)}>Refresh application</button>}
+        </div>
       </header>
       {error && <p role="alert" className="error-message">{error}</p>}
       {!loan && !error && <p role="status">Loading application…</p>}
@@ -118,6 +212,44 @@ function LoanDetails({ id, initialNotice }) {
               {loan.decisionReason && <div><dt>Decision remarks</dt><dd>{loan.decisionReason}</dd></div>}
             </dl>
             {customerError && <p className="muted">{customerError}</p>}
+            {(loan.status === 'APPROVED' || wasDisbursed) && (
+              <div className="loan-submit">
+                <button type="button" className="app-button" onClick={downloadForm} disabled={downloading}>
+                  {downloading ? 'Downloading…' : 'Download Application Form'}
+                </button>
+                {downloadError && <p className="error-message" role="alert">{downloadError}</p>}
+              </div>
+            )}
+            {!error && (canReview || canDisburse) && (
+              <div className="loan-submit">
+                {action ? (
+                  <form className="loan-form" onSubmit={applyDecision}>
+                    {action === 'disburse' ? (
+                      <p>Confirm simulated disbursement of <strong>{money(loan.requestedAmount)}</strong> for
+                        {' '}{customer?.name ?? ('customer ID ' + loan.customerId)} on application {loan.applicationNumber}.</p>
+                    ) : (
+                      <label htmlFor="credit-reason">
+                        {action === 'reject' ? 'Rejection reason' : 'Approval remarks (optional)'}
+                        <textarea id="credit-reason" maxLength={500} value={reason} disabled={processing}
+                          onChange={(event) => setReason(event.target.value)} />
+                      </label>
+                    )}
+                    <div className="customer-actions">
+                      <button className="app-button" disabled={processing}>
+                        {processing ? 'Processing…' : action === 'approve' ? 'Confirm approval' : action === 'reject' ? 'Confirm rejection' : 'Confirm disbursement'}
+                      </button>
+                      <button type="button" className="app-button" disabled={processing} onClick={() => chooseAction('')}>Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <div className="customer-actions">
+                    {canReview && loan.eligible === true && <button type="button" className="app-button" onClick={() => chooseAction('approve')}>Approve application</button>}
+                    {canReview && <button type="button" className="app-button" onClick={() => chooseAction('reject')}>Reject application</button>}
+                    {canDisburse && <button type="button" className="app-button" onClick={() => chooseAction('disburse')}>Disburse loan</button>}
+                  </div>
+                )}
+              </div>
+            )}
             {loan.status === 'DRAFT' && !error && (
               <div className="loan-submit">
                 {confirming ? (
@@ -139,6 +271,22 @@ function LoanDetails({ id, initialNotice }) {
               </div>
             )}
           </section>
+          {wasDisbursed && (
+            <section className="app-panel loan-panel">
+              <h2>Disbursement details</h2>
+              {disbursementError && <p className="error-message" role="alert">{disbursementError}</p>}
+              {!disbursement && !disbursementError && <p role="status">Loading disbursement…</p>}
+              {disbursement && (
+                <dl className="customer-details">
+                  <div><dt>Application</dt><dd>{disbursement.applicationNumber}</dd></div>
+                  <div><dt>Customer</dt><dd>{disbursement.customerName || '—'}</dd></div>
+                  <div><dt>Disbursed amount</dt><dd>{money(disbursement.amount)}</dd></div>
+                  <div><dt>Transaction reference</dt><dd>{disbursement.reference}</dd></div>
+                  <div><dt>Disbursed at</dt><dd>{timestamp(disbursement.disbursedAt)}</dd></div>
+                </dl>
+              )}
+            </section>
+          )}
           <section className="app-panel loan-panel">
             <h2>Eligibility assessment</h2>
             {loan.eligible == null && <p className="muted">Assessment is unavailable until submission.</p>}
