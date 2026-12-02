@@ -1,9 +1,13 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './auth/ProtectedRoute';
 import MainLayout from './layout/MainLayout';
+import CreateCustomerPage from './pages/CreateCustomerPage';
+import CustomerDetailsPage from './pages/CustomerDetailsPage';
+import CustomersPage from './pages/CustomersPage';
 import Dashboard from './pages/Dashboard';
 import LoginPage from './pages/LoginPage';
 import PlaceholderPage from './pages/PlaceholderPage';
+import './pages/customers.css';
 
 export default function App() {
   return (
@@ -12,7 +16,9 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/customers" element={<PlaceholderPage title="Customers" />} />
+          <Route path="/customers" element={<CustomersPage />} />
+          <Route path="/customers/new" element={<CreateCustomerPage />} />
+          <Route path="/customers/:id" element={<CustomerDetailsPage />} />
           <Route path="/loans" element={<PlaceholderPage title="Loan Applications" />} />
           <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
             <Route path="/credit-review" element={<PlaceholderPage title="Credit Review" />} />

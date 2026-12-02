@@ -199,7 +199,8 @@ Run `npm run build` to create `dist/`. Stop the dev server before running
 
 Sign in as an ADMIN or USER. Both roles can open Dashboard, Customers, and Loan
 Applications. ADMIN also sees Credit Review, Disbursements, Reports, and
-Utilities. These sections are placeholders until their frontend phases.
+Utilities. The loan, credit review, disbursement, report, and utility sections
+are placeholders until their frontend phases.
 Refresh a selected route to confirm the session and route are restored.
 As a USER, open `/reports` directly to verify that access is denied while the
 session stays active. Log out and revisit `/dashboard` to confirm the redirect.
@@ -208,6 +209,12 @@ The dashboard uses `GET /api/loans` for current status counts and the five newes
 applications. The Approved card counts applications currently in APPROVED.
 The ADMIN dashboard also uses `GET /api/reports/disbursements` for the total of
 recorded payouts, including EXIT loans. USER sessions skip that report request.
+
+On **Customers**, search by ID, a partial name, or a 10-digit mobile number.
+Use **New Customer** to register an employee-managed customer record. The
+confirmation shows the assigned ID and links to the details page. The details
+page shows the customer record and associated loan applications in read-only
+form. Search results keep address and KYC details off the table.
 
 The app stores the JWT in sessionStorage, typically scoped to the browser tab.
 It survives a refresh and is available to scripts on the same origin, so an XSS

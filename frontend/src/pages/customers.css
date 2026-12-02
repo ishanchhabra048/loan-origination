@@ -1,0 +1,48 @@
+.customer-heading, .customer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.customer-heading { justify-content: space-between; margin-bottom: 1rem; }
+.customer-panel + .customer-panel { margin-top: 1rem; }
+.customer-panel .error-message, .customer-panel .muted { margin-top: 0.75rem; }
+.customer-panel h1 { margin-bottom: 1rem; }
+
+.customer-search {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(10rem, 2fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.customer-form { display: grid; gap: 0.9rem; max-width: 38rem; }
+.customer-form .error-message { margin: 0; }
+.customer-search select, .customer-form textarea {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #91a6a5;
+  border-radius: 0.5rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.customer-form textarea { display: block; min-height: 5rem; resize: vertical; }
+.customer-action { display: inline-block; text-decoration: none; }
+.customer-action:disabled { opacity: 0.7; cursor: wait; }
+.customer-success { padding: 0.7rem; border-radius: 0.4rem; background: #e5f3ea; color: #1c5f46; }
+.customer-loan-status { text-transform: capitalize; }
+
+.customer-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.customer-details dt { color: var(--muted); font-weight: 650; }
+.customer-details dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (max-width: 38rem) {
+  .customer-search { grid-template-columns: minmax(0, 1fr); }
+}
