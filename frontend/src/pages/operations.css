@@ -1,0 +1,20 @@
+.report-selector { margin: 0.7rem 0 1rem; max-width: 25rem; }
+.report-selector select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid #a8b9cd;
+  border-radius: 0.4rem;
+  background: white;
+  color: inherit;
+  font: inherit;
+}
+.report-filters { border: 0; padding: 0; min-width: 0; margin-inline: 0; }
+.report-filters input[type="date"] { display: block; }
+.report-filters .branch-toggle { display: flex; align-items: center; gap: 0.35rem; padding-block: 0.5rem; }
+.branch-toggle input { width: auto; }
+.utility-feedback { margin-top: 0.8rem; }
+.utility-feedback p { margin: 0.35rem 0; }
+.utility-result[data-result="SUCCESS"] { background: #e5f3ea; color: #1c5f46; }
+.utility-result[data-result="PARTIAL"] { background: #f9efd1; color: #694a09; }
+.utility-result[data-result="FAILED"] { background: #fae9ea; color: #862e36; }

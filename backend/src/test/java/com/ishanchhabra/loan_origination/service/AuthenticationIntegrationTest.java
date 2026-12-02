@@ -176,6 +176,8 @@ class AuthenticationIntegrationTest {
 
     @Test
     void enforcesRolesUsingCurrentDatabaseAccount() throws Exception {
+        mvc.perform(get("/api/utilities/overdue-review/download"))
+                .andExpect(status().isUnauthorized());
         Employee employee = createEmployee(Role.USER);
         String token = accessToken(employee);
 
@@ -188,7 +190,7 @@ class AuthenticationIntegrationTest {
         }
         mvc.perform(post("/api/utilities/overdue-review/run").header(HttpHeaders.AUTHORIZATION, bearer(token)))
                 .andExpect(status().isForbidden());
-        for (String utilityPath : List.of("alerts", "runs")) {
+        for (String utilityPath : List.of("alerts", "runs", "download")) {
             mvc.perform(get("/api/utilities/overdue-review/{path}", utilityPath)
                             .header(HttpHeaders.AUTHORIZATION, bearer(token)))
                     .andExpect(status().isForbidden());

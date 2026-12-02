@@ -6,9 +6,12 @@ import org.springframework.stereotype.Component;
 
 import java.io.BufferedWriter;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
@@ -26,8 +29,7 @@ public class PendingReviewCsvWriter {
 
     public void write(LocalDate businessDate, List<PendingReview> reviews) throws IOException {
         Files.createDirectories(directory);
-        String date = businessDate.format(DateTimeFormatter.BASIC_ISO_DATE);
-        Path destination = directory.resolve("pending_reviews_" + date + ".csv");
+        Path destination = directory.resolve(filename(businessDate));
         Path temporaryFile = Files.createTempFile(directory, "pending_reviews_", ".tmp");
 
         try {
@@ -57,6 +59,22 @@ public class PendingReviewCsvWriter {
                 ex.addSuppressed(cleanupError);
             }
             throw ex;
+        }
+    }
+
+    public String filename(LocalDate businessDate) {
+        return "pending_reviews_" + businessDate.format(DateTimeFormatter.BASIC_ISO_DATE) + ".csv";
+    }
+
+    public byte[] read(LocalDate businessDate) throws IOException {
+        Path file = directory.resolve(filename(businessDate));
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new NoSuchFileException(file.getFileName().toString());
+        }
+
+        // Refuse a symbolic link at open time too, in case the file changed after the check.
+        try (InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+            return input.readAllBytes();
         }
     }
 

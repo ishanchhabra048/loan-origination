@@ -6,6 +6,7 @@ import com.ishanchhabra.loan_origination.dao.LoanApplicationDAO;
 import com.ishanchhabra.loan_origination.dao.OverdueReviewDAO;
 import com.ishanchhabra.loan_origination.dao.UtilityRunDAO;
 import com.ishanchhabra.loan_origination.enums.LoanStatus;
+import com.ishanchhabra.loan_origination.exception.GlobalExceptionHandler;
 import com.ishanchhabra.loan_origination.model.Customer;
 import com.ishanchhabra.loan_origination.model.PendingReview;
 import com.ishanchhabra.loan_origination.model.UtilityRun;
@@ -65,6 +66,14 @@ class OverdueReviewIntegrationTest {
         OverdueReviewService service = service(reviewDAO, directory);
         MockMvc mvc = mvc(service);
 
+        Files.writeString(directory.resolve("pending_reviews_20251130.csv"), "Previous day's export");
+        int runsBefore = service.getRuns().size();
+        mvc.perform(get(API + "/download"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(
+                        "No CSV report available for the current business date. Please run the utility first."));
+        assertEquals(runsBefore, service.getRuns().size());
+
         mvc.perform(post(API + "/run"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.result").value("SUCCESS"));
@@ -88,6 +97,17 @@ class OverdueReviewIntegrationTest {
         assertEquals(LoanStatus.APPROVED, new LoanApplicationDAO(connectionFactory).findById(approved).getStatus());
         assertTrue(service.getAlerts().stream().anyMatch(alert -> alert.applicationId() == threeDays
                 && alert.createdAt().toLocalDate().equals(BUSINESS_DATE)));
+
+        byte[] expectedDownload = Files.readAllBytes(directory.resolve("pending_reviews_20251201.csv"));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            mvc.perform(get(API + "/download"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("text/csv"))
+                    .andExpect(header().string("Content-Disposition", "attachment; filename=\"pending_reviews_20251201.csv\""))
+                    .andExpect(content().bytes(expectedDownload));
+        }
+        assertEquals(runsBefore + 1, service.getRuns().size());
+        assertEquals(1, countAlerts(threeDays));
 
         assertEquals(0, service.run().alertsCreated());
         assertEquals(1, countAlerts(threeDays));
@@ -266,6 +286,7 @@ class OverdueReviewIntegrationTest {
 
     private MockMvc mvc(OverdueReviewService service) {
         return MockMvcBuilders.standaloneSetup(new UtilityController(service))
+                .setControllerAdvice(new GlobalExceptionHandler())
                 .defaultRequest(get("/").principal(() -> "EMP-103"))
                 .build();
     }

@@ -10,9 +10,12 @@ import com.ishanchhabra.loan_origination.utility.DbConnectionFactory;
 import com.ishanchhabra.loan_origination.utility.PendingReviewCsvWriter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDate;
@@ -103,6 +106,20 @@ public class OverdueReviewService {
 
         return saveRun(startedAt, "SUCCESS", pendingReviews.size(), alertsCreated, null);
     }
+
+    public CsvDownload downloadCsv() {
+        LocalDate businessDate = businessClock.today();
+        try {
+            return new CsvDownload(csvWriter.filename(businessDate), csvWriter.read(businessDate));
+        } catch (NoSuchFileException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "No CSV report available for the current business date. Please run the utility first.");
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read the CSV report.", ex);
+        }
+    }
+
+    public record CsvDownload(String filename, byte[] content) {}
 
     public List<SystemAlert> getAlerts() throws SQLException {
         return overdueReviewDAO.findOverdueAlerts();

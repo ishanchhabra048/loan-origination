@@ -10,7 +10,8 @@ import LoanDetailsPage from './pages/LoanDetailsPage';
 import LoanFormPage from './pages/LoanFormPage';
 import LoanQueuePage from './pages/LoanQueuePage';
 import LoansPage from './pages/LoansPage';
-import PlaceholderPage from './pages/PlaceholderPage';
+import ReportsPage from './pages/ReportsPage';
+import UtilitiesPage from './pages/UtilitiesPage';
 import './pages/customers.css';
 import './pages/loans.css';
 
@@ -31,8 +32,8 @@ export default function App() {
           <Route element={<ProtectedRoute requiredRole="ADMIN" />}>
             <Route path="/credit-review" element={<LoanQueuePage key="credit-review" creditReview />} />
             <Route path="/disbursements" element={<LoanQueuePage key="disbursements" />} />
-            <Route path="/reports" element={<PlaceholderPage title="Reports" />} />
-            <Route path="/utilities" element={<PlaceholderPage title="Utilities" />} />
+            <Route path="/reports" element={<ReportsPage />} />
+            <Route path="/utilities" element={<UtilitiesPage />} />
           </Route>
         </Route>
       </Route>

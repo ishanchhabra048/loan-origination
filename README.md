@@ -152,7 +152,7 @@ In Postman, send `POST /api/auth/login` with JSON containing your employee email
 | Customer and product APIs | Yes | Yes |
 | Draft creation and editing, submission, loan details, history, forms and disbursement details | Yes | Yes |
 | Approval, rejection, disbursement and overdue utility APIs | Yes | No |
-| Reporting routes, once implemented | Yes | No |
+| Reporting routes | Yes | No |
 
 Submit and disburse take no request body. Approve accepts an optional JSON reason. Reject requires a JSON reason. Old `userCode` and `reviewerCode` values do not affect audit history. Employee actions use `EMP-<id>` and internal jobs continue under their existing system identity.
 
@@ -199,8 +199,7 @@ Run `npm run build` to create `dist/`. Stop the dev server before running
 
 Sign in as an ADMIN or USER. Both roles can open Dashboard, Customers, and Loan
 Applications. ADMIN also sees Credit Review, Disbursements, Reports, and
-Utilities. The report and utility sections are placeholders until their
-frontend phases.
+Utilities.
 Refresh a selected route to confirm the session and route are restored.
 As a USER, open `/reports` directly to verify that access is denied while the
 session stays active. Log out and revisit `/dashboard` to confirm the redirect.
@@ -226,6 +225,16 @@ or reject with a reason. Open **Disbursements** to confirm a simulated payout
 for the full approved amount. Both roles can open loan details to view a
 recorded payout and download the backend-generated HTML form. Use **Refresh
 application** to see a later EXIT transition and its SYSTEM history entry.
+
+On **Reports**, choose a report, set its filters if needed, and select
+**Generate Report**. Reports show the search results and aggregates returned
+by the backend. The Overdue Reviews report is read-only.
+
+On **Utilities**, select **Run Utility Now** to run overdue review and refresh
+the historical alerts and execution log. Select **Download CSV** to save the
+existing export for the current business date. The download does not run the
+utility. The default server directory is `backend/var/pending-reviews/`.
+CoreDataPush execution logs are unavailable through the API.
 
 The app stores the JWT in sessionStorage, typically scoped to the browser tab.
 It survives a refresh and is available to scripts on the same origin, so an XSS

@@ -3,7 +3,10 @@ package com.ishanchhabra.loan_origination.controller;
 import com.ishanchhabra.loan_origination.model.SystemAlert;
 import com.ishanchhabra.loan_origination.model.UtilityRun;
 import com.ishanchhabra.loan_origination.service.OverdueReviewService;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -32,6 +35,16 @@ public class UtilityController {
     @GetMapping("/alerts")
     public ResponseEntity<List<SystemAlert>> getAlerts() throws SQLException {
         return ResponseEntity.ok(overdueReviewService.getAlerts());
+    }
+
+    @GetMapping("/download")
+    public ResponseEntity<byte[]> downloadCsv() {
+        OverdueReviewService.CsvDownload csv = overdueReviewService.downloadCsv();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/csv"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(csv.filename()).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(csv.content());
     }
 
     @GetMapping("/runs")
