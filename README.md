@@ -1,6 +1,16 @@
 # Newgen Mini Loan Origination System
 
-Spring Boot and plain JDBC service for a MySQL loan database.
+Spring Boot and plain JDBC service for a MySQL loan database, with a React employee portal.
+
+## Repository layout
+
+```text
+backend/       Spring Boot and Maven Wrapper (.mvn/, src/, pom.xml, mvnw, mvnw.cmd)
+  database/    Schema, migrations, and report queries
+  var/         Private generated forms and review CSVs (ignored by Git)
+frontend/      React and Vite application
+docs/          Project documentation and local private plans
+```
 
 ## Credit decisions and disbursement
 
@@ -27,13 +37,13 @@ All routes below use the prefix `/api/loans/{id}`. Send a Bearer token for every
 
 Set `DB_PASSWORD` before starting the app. The checked-in defaults use the local `loan_db` database and MySQL user `root`. Override `db.url` or `db.user` only if your setup differs. Day 4 uses the existing decision columns, disbursement constraints, and history table. An existing Day 3 database with migration 003 applied requires no Day 4 migration. The full schema script is for disposable or fresh databases because it drops existing tables.
 
-Forms are saved under `var/loan-forms`. Keep the directory private to the application process and outside any public static file root. The default directory is ignored by Git. Form access requires an authenticated employee and a persisted approval.
+Forms are saved under `backend/var/loan-forms` when the backend runs from `backend/`. The database stores only the filename, so existing forms moved there keep their references. Keep the directory private to the application process and outside any public static file root. The default directory is ignored by Git. Form access requires an authenticated employee and a persisted approval.
 
 Approval writes a new HTML file before committing the decision. A failure before the commit attempt rolls back the decision and removes the file if cleanup succeeds. A crash or an uncertain commit result can leave an orphan file. Downloads require a validated filename linked to a committed approval. If that file is missing, the endpoint returns `404`.
 
 ## Tests
 
-Provide the same database configuration when running the Spring context test. Set `LOAN_TEST_DB_URL`, `LOAN_TEST_DB_USER`, and, if required, `LOAN_TEST_DB_PASSWORD` to run the integration tests on a dedicated MySQL database initialized with the application schema. The integration tests insert fictional records into the selected database. Run `.\mvnw.cmd test` on Windows.
+Set `DB_PASSWORD` for the Spring context test. Set `LOAN_TEST_DB_URL`, `LOAN_TEST_DB_USER`, and, if required, `LOAN_TEST_DB_PASSWORD` to run the integration tests on a dedicated MySQL database initialized with `backend/database/schema.sql`. The integration tests insert fictional records into the selected database. From the repository root, run `cd backend` and then `.\mvnw.cmd test` on Windows.
 
 ## Overdue review utility
 
@@ -43,7 +53,7 @@ The utility checks all applications still in `UNDER_REVIEW`. It uses the configu
 | --- | --- | --- |
 | `app.overdue-review.enabled` | `true` | Enables the daily scheduler. The manual endpoint remains available when disabled. |
 | `app.overdue-review.time` | `09:00` | Daily run time in Asia/Kolkata, in 24-hour format. |
-| `app.overdue-review.csv-directory` | `var/pending-reviews` | Private output directory. Keep it outside public static file roots. |
+| `app.overdue-review.csv-directory` | `var/pending-reviews` | Resolves to `backend/var/pending-reviews` when the backend runs from `backend/`. Keep it outside public static file roots. |
 
 When the app is ready, the scheduler waits until the next configured time in Asia/Kolkata and then runs every 24 hours. The existing BusinessClock controls the business date used by the utility. It does not replay missed runs while the app was stopped. The automated Spring context test disables scheduling.
 
@@ -70,20 +80,21 @@ Nonempty polls and input query failures are logged to `utility_run` under `CORE_
 
 ## Employee authentication
 
-Apply `database/migrations/004_create_users.sql` once to your existing database. In the MySQL client, select the correct database first, then run:
+If migration 004 has not already been applied to your existing database, select the correct database in the MySQL client and run it once.
 
 ```sql
 USE loan_db;
-SOURCE C:/projects/loan-origination/database/migrations/004_create_users.sql
+SOURCE C:/projects/loan-origination/backend/database/migrations/004_create_users.sql
 ```
 
 For a fresh setup the full schema already creates `users`. The full schema drops existing tables.
 
 ### Create employees manually
 
-Run these PowerShell commands from the project root with a JDK installed. They use the project's existing Spring Security dependency and print a BCrypt hash for each password. Use distinct passwords of at least 12 characters and no more than 72 UTF-8 bytes.
+Run these PowerShell commands from the repository root with a JDK installed. They use the backend's existing Spring Security dependency and print a BCrypt hash for each password. Use distinct passwords of at least 12 characters and no more than 72 UTF-8 bytes.
 
 ```powershell
+cd backend
 .\mvnw.cmd -q dependency:build-classpath '-Dmdep.outputFile=target/bcrypt-classpath.txt'
 $classpath = (Get-Content target/bcrypt-classpath.txt -Raw).Trim()
 $hashScript = @'
@@ -114,11 +125,12 @@ INSERT INTO users (name, email, password_hash, role)
 VALUES ('Initial User', '<user-email>', '<user-bcrypt-hash>', 'USER');
 ```
 
-### Start the app
+### Start the backend
 
-Set `DB_PASSWORD` and `JWT_SECRET` in Windows PowerShell. Generate a new signing key for first-time setup. Reuse a securely stored key if tokens should survive restarts.
+The backend listens on port 8080. From the repository root, enter `backend/` so forms and CSVs resolve to the right location. If `DB_PASSWORD` and `JWT_SECRET` are already set in this terminal, run only the directory and Maven commands. The other commands are for first-time setup.
 
 ```powershell
+cd backend
 $jwtBytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $rng.GetBytes($jwtBytes)
@@ -130,6 +142,8 @@ $env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'MySQL pas
 ```
 
 Changing the signing key invalidates previously issued tokens. The token lifetime defaults to 3,600 seconds through `app.auth.token-ttl-seconds`. Browser requests are allowed from `http://localhost:5173` for the local React frontend.
+
+In IntelliJ, keep the repository root open. In the Maven tool window, detach the old root POM if it is still listed, link `backend/pom.xml`, and reload Maven projects. Edit the existing Spring Boot run configuration in place. Select the imported backend module, keep the same main class, and set **Working directory** to `$PROJECT_DIR$/backend`. Leave its environment variables as they are and keep the configuration local. If you previously set an absolute CSV output override, check that it points to the intended directory.
 
 In Postman, send `POST /api/auth/login` with JSON containing your employee email and password. Copy `accessToken` from the response and select **Bearer Token** in the Authorization tab for protected requests. `GET /api/auth/me` returns the current employee ID, name, email, and role. Missing, invalid, expired, or inactive-account tokens return `401`. A valid token with insufficient permission returns `403`.
 
@@ -161,4 +175,34 @@ All paths below start with `/api/reports`.
 
 Invalid filter values, reversed date ranges, and unsupported groups return `400`. An empty result is `[]`. Overall disbursement rows have null branch fields. Branch reports group by branch code and choose the minimum recorded branch name within each group as the display label. Months and quarters show totals within the requested range, so the first and last periods can be partial.
 
-`database/reports.sql` contains the twelve parameterized SELECT statements and MySQL Workbench substitution instructions. The integration tests run those statements against the same data used by the APIs and compare the rows. Run the report integration tests against a fresh isolated schema for repeatable fixture totals.
+`backend/database/reports.sql` contains the twelve parameterized SELECT statements and MySQL Workbench substitution instructions. The integration tests run those statements against the same data used by the APIs and compare the rows. Run the report integration tests against a fresh isolated schema for repeatable fixture totals.
+
+## Employee frontend (Day 6B.1)
+
+Start the Spring Boot backend on port 8080 with its existing database and JWT
+environment settings. Use existing employee accounts. From the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. The backend allows this exact browser origin.
+The API defaults to http://localhost:8080. For a different local backend, copy
+`.env.example` to `.env.local`, adjust `VITE_API_BASE_URL`, and restart Vite.
+Vite environment variables are visible in the browser. Keep credentials and
+signing secrets in the backend environment.
+
+Run `npm run build` to create `dist/`. Stop the dev server before running
+`npm run preview`, since both use port 5173.
+
+Sign in as an ADMIN or USER and refresh the dashboard to confirm the session
+is restored. Open `/admin` to verify the role guard. An ADMIN sees the
+placeholder and a USER receives an access-denied message while staying signed
+in. Log out and revisit `/dashboard` to confirm it redirects to login.
+
+The app stores the JWT in sessionStorage, typically scoped to the browser tab.
+It survives a refresh and is available to scripts on the same origin, so an XSS
+vulnerability could expose it. There is no refresh token. The backend checks
+permissions on requests regardless of what the frontend displays.

@@ -1,0 +1,127 @@
+* { box-sizing: border-box; }
+
+:root {
+  font-family: system-ui, sans-serif;
+  color: #152c32;
+  background: #edf3f2;
+  line-height: 1.5;
+}
+
+body { margin: 0; }
+h1, h2, p { margin: 0 0 1rem; }
+a { color: #08675d; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid #08796d; outline-offset: 3px; }
+
+.login-layout {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.login-card {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  width: min(100%, 54rem);
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 18px 55px #15393124;
+}
+
+.brand-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(2rem, 5vw, 3.5rem);
+  background: linear-gradient(145deg, #123138, #12584f);
+  color: #fff;
+}
+
+.brand-panel h1 {
+  max-width: 11ch;
+  font-size: clamp(2.25rem, 5vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.045em;
+}
+
+.brand-panel p { margin-bottom: 0; color: #c7ece5; }
+.login-panel { padding: clamp(1.5rem, 5vw, 3.5rem); }
+.login-panel h2 { margin-bottom: 1.5rem; font-size: 1.8rem; }
+label { display: block; margin: 0 0 0.35rem; font-weight: 600; }
+
+input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #91a6a5;
+  border-radius: 0.5rem;
+  color: inherit;
+}
+
+#email { margin-bottom: 1rem; }
+.password-field { display: flex; align-items: center; gap: 0.55rem; }
+.password-field button {
+  flex-shrink: 0;
+  padding: 0.4rem;
+  border: 0;
+  background: transparent;
+  color: #126158;
+  font-size: 0.85rem;
+}
+
+.primary-button, .secondary-button {
+  padding: 0.7rem 1.05rem;
+  border-radius: 0.5rem;
+  font-weight: 600;
+}
+
+.primary-button {
+  width: 100%;
+  margin-top: 1.5rem;
+  border: 1px solid #0a6459;
+  background: #0a6459;
+  color: #fff;
+}
+
+.primary-button:hover { background: #084f47; }
+.primary-button:disabled { opacity: 0.7; cursor: wait; }
+
+.secondary-button {
+  flex-shrink: 0;
+  border: 1px solid #849e9a;
+  background: #fff;
+  color: #15574e;
+}
+
+.error-message {
+  padding: 0.7rem 0.8rem;
+  border-radius: 0.5rem;
+  background: #fff0ef;
+  color: #8b2828;
+}
+
+.workspace { max-width: 64rem; margin: 0 auto; padding: 1.5rem; }
+.workspace-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.workspace-header p { margin: 0; font-weight: 650; }
+.workspace-card { padding: clamp(1.5rem, 5vw, 3rem); border-radius: 1rem; background: #fff; }
+.workspace-card p:last-child { margin-bottom: 0; }
+.loading-message { padding: 2rem; text-align: center; }
+
+@media (max-width: 42rem) {
+  .login-card { grid-template-columns: 1fr; }
+  .brand-panel { padding: 1.75rem 1.5rem; }
+  .brand-panel h1 { max-width: 15ch; }
+}
+
+@media (max-width: 25rem) {
+  .password-field { flex-wrap: wrap; }
+}

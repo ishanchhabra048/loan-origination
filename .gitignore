@@ -1,6 +1,7 @@
 HELP.md
 target/
-.mvn/wrapper/maven-wrapper.jar
+/backend/target/
+/backend/.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
 
@@ -38,9 +39,18 @@ build/
 /Newgen_Codex_Plan/
 /Newgen_Codex_Daywise_Plan*.zip
 
-# Generated application forms
-/var/loan-forms/
-
-# Generated overdue review CSVs
-/var/pending-reviews/
+# Private backend output and local configuration
+/backend/var/
+/backend/.env
+/backend/.env.*
+/backend/src/main/resources/application-local.properties
+/backend/src/main/resources/application-local.yml
+/backend/src/main/resources/application-local.yaml
+/.env
+/.env.*
 pending_reviews_????????.csv
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.env
+/frontend/.env.*
+!/frontend/.env.example
