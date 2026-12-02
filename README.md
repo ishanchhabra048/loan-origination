@@ -143,3 +143,22 @@ In Postman, send `POST /api/auth/login` with JSON containing your employee email
 Submit and disburse take no request body. Approve accepts an optional JSON reason. Reject requires a JSON reason. Old `userCode` and `reviewerCode` values do not affect audit history. Employee actions use `EMP-<id>` and internal jobs continue under their existing system identity.
 
 Employees are loaded from MySQL on every authenticated request so role changes and deactivation apply to existing tokens. For a local demo, keep account provisioning on the trusted machine and send tokens only over loopback or HTTPS.
+
+## SQL reports
+
+In Postman, log in at `POST /api/auth/login` with an ADMIN account. Use the returned `accessToken` under **Authorization → Bearer Token**. All report requests use GET with an empty body. Expect `401` without a valid token and `403` with a USER token.
+
+All paths below start with `/api/reports`.
+
+| Path | Parameters | What it returns |
+| --- | --- | --- |
+| `/application-register` | Optional `product` and `status`, such as `PERSONAL` and `DRAFT` | One row per matching application. Drafts can have a null EMI and submission date. |
+| `/pipeline` | `groupBy=product-status` (default) or `groupBy=branch-product` | Application counts and requested totals by the selected grouping. |
+| `/disbursements` | Required `startDate` and `endDate` in `YYYY-MM-DD`. Optional `groupBy=daily\|monthly\|quarterly` and `branchWise=true`. Defaults are daily and overall. | Counts and actual disbursed amounts for the inclusive range. Periods are calendar dates, months, or quarters. Completed `EXIT` loans are included. |
+| `/overdue-reviews` | None | Currently under review for more than two calendar days as of the business date. |
+| `/customers-without-disbursement` | None | Customer ID and name for applicants who have never received a disbursement. |
+| `/repeat-applicants` | None | Customer ID, name, application count, and total requested amount across all statuses. |
+
+Invalid filter values, reversed date ranges, and unsupported groups return `400`. An empty result is `[]`. Overall disbursement rows have null branch fields. Branch reports group by branch code and choose the minimum recorded branch name within each group as the display label. Months and quarters show totals within the requested range, so the first and last periods can be partial.
+
+`database/reports.sql` contains the twelve parameterized SELECT statements and MySQL Workbench substitution instructions. The integration tests run those statements against the same data used by the APIs and compare the rows. Run the report integration tests against a fresh isolated schema for repeatable fixture totals.
