@@ -9,13 +9,11 @@ export default function ProtectedRoute({ requiredRole }) {
 
   if (requiredRole && employee.role !== requiredRole) {
     return (
-      <main className="workspace">
-        <section className="workspace-card">
-          <h1>Access denied</h1>
-          <p>This page is available to administrators only.</p>
-          <Link to="/dashboard">Back to dashboard</Link>
-        </section>
-      </main>
+      <section className="app-panel">
+        <h1>Access denied</h1>
+        <p>This page is available to administrators only.</p>
+        <Link to="/dashboard">Back to dashboard</Link>
+      </section>
     );
   }
 

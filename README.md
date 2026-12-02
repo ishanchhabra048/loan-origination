@@ -177,7 +177,7 @@ Invalid filter values, reversed date ranges, and unsupported groups return `400`
 
 `backend/database/reports.sql` contains the twelve parameterized SELECT statements and MySQL Workbench substitution instructions. The integration tests run those statements against the same data used by the APIs and compare the rows. Run the report integration tests against a fresh isolated schema for repeatable fixture totals.
 
-## Employee frontend (Day 6B.1)
+## Employee frontend
 
 Start the Spring Boot backend on port 8080 with its existing database and JWT
 environment settings. Use existing employee accounts. From the repository root:
@@ -197,10 +197,17 @@ signing secrets in the backend environment.
 Run `npm run build` to create `dist/`. Stop the dev server before running
 `npm run preview`, since both use port 5173.
 
-Sign in as an ADMIN or USER and refresh the dashboard to confirm the session
-is restored. Open `/admin` to verify the role guard. An ADMIN sees the
-placeholder and a USER receives an access-denied message while staying signed
-in. Log out and revisit `/dashboard` to confirm it redirects to login.
+Sign in as an ADMIN or USER. Both roles can open Dashboard, Customers, and Loan
+Applications. ADMIN also sees Credit Review, Disbursements, Reports, and
+Utilities. These sections are placeholders until their frontend phases.
+Refresh a selected route to confirm the session and route are restored.
+As a USER, open `/reports` directly to verify that access is denied while the
+session stays active. Log out and revisit `/dashboard` to confirm the redirect.
+
+The dashboard uses `GET /api/loans` for current status counts and the five newest
+applications. The Approved card counts applications currently in APPROVED.
+The ADMIN dashboard also uses `GET /api/reports/disbursements` for the total of
+recorded payouts, including EXIT loans. USER sessions skip that report request.
 
 The app stores the JWT in sessionStorage, typically scoped to the browser tab.
 It survives a refresh and is available to scripts on the same origin, so an XSS
