@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.sql.SQLException;
 import java.util.Map;
 
@@ -107,9 +108,9 @@ public class LoanApplicationController {
     }
     @PostMapping("/{id}/submit")
     public ResponseEntity<?> submitApplication(
-            @PathVariable long id, @RequestBody UserCodeRequest request) throws SQLException {
+            @PathVariable long id, Principal employee) throws SQLException {
 
-        return ResponseEntity.ok(loanApplicationService.submitApplication(id, request.userCode()));
+        return ResponseEntity.ok(loanApplicationService.submitApplication(id, employee.getName()));
     }
 
     @GetMapping("/{id}/history")
@@ -119,17 +120,21 @@ public class LoanApplicationController {
     }
 
     @PostMapping("/{id}/approve")
-    public ResponseEntity<?> approve(@PathVariable long id, @RequestBody DecisionRequest request)
+    public ResponseEntity<?> approve(@PathVariable long id, Principal employee,
+                                     @RequestBody(required = false) DecisionRequest request)
             throws SQLException {
 
-        return ResponseEntity.ok(creditDecisionService.approve(id, request));
+        String reason = request == null ? null : request.reason();
+        DecisionRequest decision = new DecisionRequest(employee.getName(), reason);
+        return ResponseEntity.ok(creditDecisionService.approve(id, decision));
     }
 
     @PostMapping("/{id}/reject")
-    public ResponseEntity<?> reject(@PathVariable long id, @RequestBody DecisionRequest request)
+    public ResponseEntity<?> reject(@PathVariable long id, Principal employee, @RequestBody DecisionRequest request)
             throws SQLException {
 
-        return ResponseEntity.ok(creditDecisionService.reject(id, request));
+        DecisionRequest decision = new DecisionRequest(employee.getName(), request.reason());
+        return ResponseEntity.ok(creditDecisionService.reject(id, decision));
     }
 
     @GetMapping("/{id}/form")
@@ -146,10 +151,10 @@ public class LoanApplicationController {
     }
 
     @PostMapping("/{id}/disburse")
-    public ResponseEntity<?> disburse(@PathVariable long id, @RequestBody UserCodeRequest request)
+    public ResponseEntity<?> disburse(@PathVariable long id, Principal employee)
             throws SQLException {
 
-        return ResponseEntity.ok(disbursementService.disburse(id, request.userCode()));
+        return ResponseEntity.ok(disbursementService.disburse(id, employee.getName()));
     }
 
     @GetMapping("/{id}/disbursement")
@@ -158,6 +163,4 @@ public class LoanApplicationController {
         return ResponseEntity.ok(disbursementService.getDisbursement(id));
     }
 
-    public record UserCodeRequest(String userCode) {
-    }
 }

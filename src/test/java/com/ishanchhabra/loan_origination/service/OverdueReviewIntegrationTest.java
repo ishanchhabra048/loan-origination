@@ -265,7 +265,9 @@ class OverdueReviewIntegrationTest {
     }
 
     private MockMvc mvc(OverdueReviewService service) {
-        return MockMvcBuilders.standaloneSetup(new UtilityController(service)).build();
+        return MockMvcBuilders.standaloneSetup(new UtilityController(service))
+                .defaultRequest(get("/").principal(() -> "EMP-103"))
+                .build();
     }
 
     private OverdueReviewService service(OverdueReviewDAO dao, Path output) {

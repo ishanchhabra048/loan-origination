@@ -46,7 +46,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @EnabledIfEnvironmentVariable(named = "LOAN_TEST_DB_URL", matches = "jdbc:mysql:.+")
 class LoanSubmissionIntegrationTest {
 
-    private static final String USER_CODE = "DEMO001";
+    private static final String USER_CODE = "EMP-101";
     private static final String SUBMISSION = """
             {"userCode":"DEMO001"}
             """;
@@ -70,6 +70,7 @@ class LoanSubmissionIntegrationTest {
                         new LoanApplicationController(service, mock(CreditDecisionService.class), mock(DisbursementService.class)),
                         new ProductConfigController(new ProductConfigService(productConfigDAO)),
                         new CustomerController(new CustomerService(customerDAO, clock)))
+                .defaultRequest(get("/").principal(() -> USER_CODE))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
 
@@ -284,13 +285,13 @@ class LoanSubmissionIntegrationTest {
     }
 
     @Test
-    void reportsMissingLoansAndInvalidSubmitter() throws Exception {
+    void reportsMissingLoansAndInvalidApplicationId() throws Exception {
         mvc.perform(post("/api/loans/{id}/submit", Long.MAX_VALUE)
                         .contentType(MediaType.APPLICATION_JSON).content(SUBMISSION))
                 .andExpect(status().isNotFound());
         mvc.perform(get("/api/loans/{id}/history", Long.MAX_VALUE))
                 .andExpect(status().isNotFound());
-        mvc.perform(post("/api/loans/{id}/submit", 1)
+        mvc.perform(post("/api/loans/{id}/submit", 0)
                         .contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest());
     }

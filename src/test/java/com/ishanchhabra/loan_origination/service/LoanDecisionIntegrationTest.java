@@ -90,7 +90,7 @@ class LoanDecisionIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON).content(APPROVE_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"))
-                .andExpect(jsonPath("$.reviewerCode").value("REV001"))
+                .andExpect(jsonPath("$.reviewerCode").value("EMP-102"))
                 .andExpect(jsonPath("$.decisionReason").value("Credit review complete"));
 
         LoanApplication saved = loanDAO.findById(id);
@@ -101,7 +101,7 @@ class LoanDecisionIntegrationTest {
         ApplicationHistory entry = assertHistory(id, "SUBMIT", "APPROVE");
         assertEquals(LoanStatus.UNDER_REVIEW, entry.getOldStatus());
         assertEquals(LoanStatus.APPROVED, entry.getNewStatus());
-        assertEquals("REV001", entry.getPerformedBy());
+        assertEquals("EMP-102", entry.getPerformedBy());
         assertEquals(saved.getDecidedAt(), entry.getPerformedAt());
 
         Path form = forms.resolve(saved.getFormPath());
@@ -139,7 +139,7 @@ class LoanDecisionIntegrationTest {
 
         LoanApplication saved = loanDAO.findById(id);
         assertNull(saved.getFormPath());
-        assertEquals("REV002", saved.getReviewerCode());
+        assertEquals("EMP-102", saved.getReviewerCode());
         ApplicationHistory entry = assertHistory(id, "SUBMIT", "REJECT");
         assertEquals(LoanStatus.UNDER_REVIEW, entry.getOldStatus());
         assertEquals(LoanStatus.REJECTED, entry.getNewStatus());
@@ -229,7 +229,7 @@ class LoanDecisionIntegrationTest {
         ApplicationHistory entry = assertHistory(id, "SUBMIT", "APPROVE", "DISBURSE");
         assertEquals(LoanStatus.APPROVED, entry.getOldStatus());
         assertEquals(LoanStatus.DISBURSED, entry.getNewStatus());
-        assertEquals("OPS001", entry.getPerformedBy());
+        assertEquals("EMP-102", entry.getPerformedBy());
         assertEquals(saved.disbursedAt(), entry.getPerformedAt());
         assertTrue(entry.getRemarks().contains(saved.reference()));
     }
@@ -307,6 +307,7 @@ class LoanDecisionIntegrationTest {
 
     private MockMvc mockMvc(CreditDecisionService credit, DisbursementService disbursement) {
         return MockMvcBuilders.standaloneSetup(new LoanApplicationController(loanService, credit, disbursement))
+                .defaultRequest(get("/").principal(() -> "EMP-102"))
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
     }

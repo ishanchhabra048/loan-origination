@@ -12,6 +12,7 @@ DROP TABLE IF EXISTS disbursement;
 DROP TABLE IF EXISTS loan_application;
 DROP TABLE IF EXISTS product_config;
 DROP TABLE IF EXISTS customer;
+DROP TABLE IF EXISTS users;
 SET FOREIGN_KEY_CHECKS = 1;
 
 -- 1. Customer
@@ -173,6 +174,19 @@ INSERT INTO product_config
 VALUES
     ('PERSONAL', 50000.00, 500000.00, 12, 60, 20000.00, 12.00, TRUE),
     ('EDUCATION', 100000.00, 1000000.00, 12, 84, 15000.00, 10.00, FALSE);
+
+-- 9. Employee accounts
+CREATE TABLE users (
+    user_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    email VARCHAR(150) NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(10) NOT NULL,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_users_email UNIQUE (email),
+    CONSTRAINT chk_users_role CHECK (role IN ('ADMIN', 'USER'))
+) ENGINE=InnoDB;
 
 -- Quick verification
 SHOW TABLES;
