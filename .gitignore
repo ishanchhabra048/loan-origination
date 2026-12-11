@@ -1,3 +1,4 @@
+
 HELP.md
 target/
 /backend/target/
@@ -40,6 +41,7 @@ build/
 /Newgen_Codex_Daywise_Plan*.zip
 
 # Private backend output and local configuration
+.secrets/
 /backend/var/
 /backend/.env
 /backend/.env.*
@@ -54,3 +56,20 @@ pending_reviews_????????.csv
 /frontend/.env
 /frontend/.env.*
 !/frontend/.env.example
+
+# Editable documentation
+/docs/Design_Document.docx
+/docs/Test_Case_Document.docx
+
+# Database design working files
+/docs/er-diagram.png
+/docs/ER_Diagram.png
+/docs/ER_Diagram.svg
+/docs/loan-origination.mwb
+
+# Private presentation
+/docs/Loan_Origination_Presentation.pptx
+/docs/Loan_Origination_Presentation.pdf
+
+# Temporary Microsoft Office files
+/docs/~$*

@@ -1,242 +1,269 @@
-# Newgen Mini Loan Origination System
+# Mini Loan Origination Application
 
-Spring Boot and plain JDBC service for a MySQL loan database, with a React employee portal.
+A Newgen campus assignment by **Ishan Chhabra**. This employee-facing application takes a PERSONAL or EDUCATION loan from customer registration through eligibility, credit review, simulated disbursement, and automatic core banking exit. It keeps the decision, payout reference, and application history available for review.
 
-## Repository layout
+## What the application does
+
+- Registers customers, searches by ID, name or mobile, and prevents duplicate mobile numbers.
+- Creates and edits drafts, enforces one active application per customer and product, and calculates EMI and FOIR using configurable lending rules.
+- Supports credit decisions, downloadable A4-ready HTML approval forms, and a single full-amount simulated payout.
+- Runs scheduled overdue reviews, exports a downloadable CSV, and pushes disbursed cases into a simulated core banking table.
+- Provides a role-aware React dashboard, six reports, and an audit history for each loan.
+
+## Architecture and repository
 
 ```text
-backend/       Spring Boot and Maven Wrapper (.mvn/, src/, pom.xml, mvnw, mvnw.cmd)
-  database/    Schema, migrations, and report queries
-  var/         Private generated forms and review CSVs (ignored by Git)
-frontend/      React and Vite application
-docs/          Project documentation and local private plans
+React employee portal → Spring Boot REST API → MySQL
+                         Controllers → services → JDBC DAOs
+                         Background jobs → private HTML and CSV files
 ```
 
-## Credit decisions and disbursement
+| Location | Contents |
+| --- | --- |
+| [backend/](backend/) | Maven wrapper, Spring Boot source and tests |
+| [backend/database/](backend/database/) | SQL schema, migrations and reports |
+| [frontend/](frontend/) | React application, CSS and npm lockfile |
+| [docs/](docs/) | Submission documents and historical database model |
+| `backend/var/` | Private runtime output, created as needed and ignored by Git |
 
-| Starting status | Operation | Result |
-| --- | --- | --- |
-| `UNDER_REVIEW` | Approve an eligible loan | `APPROVED` |
-| `UNDER_REVIEW` | Reject with a reason | `REJECTED` |
-| `APPROVED` | Simulate disbursement of the full requested amount | `DISBURSED` |
+| Technology | Project configuration |
+| --- | --- |
+| Java and build | Java 17 compilation target, Spring Boot 4.2.0, Maven 3.10.1 via the wrapper |
+| Data | Plain JDBC, MySQL Connector/J 26.10.0, MySQL InnoDB |
+| Web | React 19.3.1, React Router 7.18.7, Vite 7.3.8, Axios 1.21.1, plain CSS |
+| Security | Spring Security 7.2.0, BCrypt passwords, HS256 JWT bearer tokens |
 
-Day 4 uses these transitions where assignment stage labels differ. Credit decisions do not change the amount or tenure. Rejection after approval is outside this workflow. Disbursement creates a database record and makes no payment transfer.
+Frontend versions are resolved in [package-lock.json](frontend/package-lock.json). See [pom.xml](backend/pom.xml) for the backend build.
 
-All routes below use the prefix `/api/loans/{id}`. Send a Bearer token for every loan request. The server records the authenticated employee ID for submissions, credit decisions, and disbursements.
+## Local setup
 
-| Route | JSON body | Successful response |
-| --- | --- | --- |
-| `POST /approve` | `{"reason":"Credit review complete"}` | `200` with the approved application |
-| `POST /reject` | `{"reason":"Insufficient supporting documents"}` | `200` with the rejected application |
-| `GET /form` | None | `200` with a UTF-8 HTML attachment for a committed approval |
-| `POST /disburse` | None | `200` with the persisted reference, amount, and disbursement details |
-| `GET /disbursement` | None | `200` with the stored disbursement |
-| `GET /history` | None | `200` with the chronological status history |
+### 1. Install prerequisites
 
-## Configuration and form storage
+Use a JDK 17 or newer with `java` and `jshell` on PATH, Node.js `^20.19.0 || >=22.12.0` with npm, and MySQL with its CLI or Workbench. The schema requires MySQL 8.0.16 or newer. MySQL 8.4 is recommended for reproducing the isolated test setup below. The Maven wrapper downloads Maven and dependencies when needed.
 
-Set `DB_PASSWORD` before starting the app. The checked-in defaults use the local `loan_db` database and MySQL user `root`. Override `db.url` or `db.user` only if your setup differs. Day 4 uses the existing decision columns, disbursement constraints, and history table. An existing Day 3 database with migration 003 applied requires no Day 4 migration. The full schema script is for disposable or fresh databases because it drops existing tables.
+The PowerShell examples use `mysql` on PATH. If Windows cannot find it, add the MySQL installation's `bin` directory to PATH or invoke `mysql.exe` by its full path.
 
-Forms are saved under `backend/var/loan-forms` when the backend runs from `backend/`. The database stores only the filename, so existing forms moved there keep their references. Keep the directory private to the application process and outside any public static file root. The default directory is ignored by Git. Form access requires an authenticated employee and a persisted approval.
+### 2. Initialize a fresh database
 
-Approval writes a new HTML file before committing the decision. A failure before the commit attempt rolls back the decision and removes the file if cleanup succeeds. A crash or an uncertain commit result can leave an orphan file. Downloads require a validated filename linked to a committed approval. If that file is missing, the endpoint returns `404`.
+> **Warning:** [schema.sql](backend/database/schema.sql) selects `loan_db` and contains `DROP TABLE` statements. Run it only on a new or deliberately disposable local MySQL instance. If a `loan_db` database already exists with records you need, stop here and use the migration instructions.
 
-## Tests
-
-Set `DB_PASSWORD` for the Spring context test. Set `LOAN_TEST_DB_URL`, `LOAN_TEST_DB_USER`, and, if required, `LOAN_TEST_DB_PASSWORD` to run the integration tests on a dedicated MySQL database initialized with `backend/database/schema.sql`. The integration tests insert fictional records into the selected database. From the repository root, run `cd backend` and then `.\mvnw.cmd test` on Windows.
-
-## Overdue review utility
-
-The utility checks all applications still in `UNDER_REVIEW`. It uses the configured business date, so a review pending for two calendar days is not overdue and a review pending for three days is. It never changes loan status. The database keeps one `REVIEW_OVERDUE` alert per application.
-
-| Spring property | Default | Purpose |
-| --- | --- | --- |
-| `app.overdue-review.enabled` | `true` | Enables the daily scheduler. The manual endpoint remains available when disabled. |
-| `app.overdue-review.time` | `09:00` | Daily run time in Asia/Kolkata, in 24-hour format. |
-| `app.overdue-review.csv-directory` | `var/pending-reviews` | Resolves to `backend/var/pending-reviews` when the backend runs from `backend/`. Keep it outside public static file roots. |
-
-When the app is ready, the scheduler waits until the next configured time in Asia/Kolkata and then runs every 24 hours. The existing BusinessClock controls the business date used by the utility. It does not replay missed runs while the app was stopped. The automated Spring context test disables scheduling.
-
-Send `POST /api/utilities/overdue-review/run` with an ADMIN token and no body to run it immediately. The response includes `result`, `applicationsProcessed`, `alertsCreated`, and the execution log details. `SUCCESS` and `PARTIAL` return HTTP 200. `FAILED` returns HTTP 500. Use `GET /api/utilities/overdue-review/alerts` and `GET /api/utilities/overdue-review/runs` to view stored records.
-
-The UTF-8 export is named `pending_reviews_YYYYMMDD.csv`. Every pending review appears, including those with `OverdueFlag=No`. A successful export replaces that business date's previous file with a complete snapshot. When multiple instances share an output directory, the last completed export wins.
-
-If processing fails before commit, the service attempts rollback, logs `FAILED` with zero committed counts, and leaves the CSV alone. If the commit outcome is unknown, it logs `PARTIAL` with the number of reviews checked and zero confirmed new alerts, and skips the export. A later run can safely retry because alerts have a unique key. If only CSV export fails, the log records `PARTIAL` and preserves the committed counts. A connection-close error after a confirmed commit is logged and the export still runs. Runs are logged on a separate connection. A database outage can prevent the log itself from being saved. The alerts and run logs are retained in MySQL.
-
-## Core data push utility
-
-Day 5B polls MySQL for `DISBURSED` applications. The job locks and rechecks each loan, copies its customer, approved amount, and disbursement data into `ng_core_banking`, then records the direct `DISBURSED` to `EXIT` transition with an application history entry by `SYSTEM`. The database writes for each loan share one transaction. The original disbursement remains available through its existing endpoint.
-
-| Spring property | Default | Purpose |
-| --- | --- | --- |
-| `app.core-data-push.enabled` | `true` | Enables polling when the application starts. Automated tests disable it. |
-| `app.core-data-push.interval-seconds` | `10` | Positive delay in seconds after a poll finishes. The first poll starts when the app is ready. |
-
-Every poll checks the current status in MySQL. A failed loan can retry on the next poll or after a restart, and it does not stop the other loans. A matching existing core row is retained and the loan can move to `EXIT`. A conflicting row is reported and left intact. If commit cannot be confirmed, the next poll checks the persisted status and unique application key before acting.
-
-For a manual demonstration, start the app with polling enabled and use an existing `DISBURSED` application ID. Verify `EXIT` via `GET /api/loans/{id}`, the `CORE_DATA_PUSH` action via `GET /api/loans/{id}/history`, and one row in `ng_core_banking` for that ID. No extra REST endpoint is needed.
-
-Nonempty polls and input query failures are logged to `utility_run` under `CORE_DATA_PUSH`. The processed count records confirmed completions. Empty polls produce no log rows. If the database is unavailable, the job can still log the failure to the application log. Review or archive older utility logs operationally, since recurring failures can keep adding rows.
-
-## Employee authentication
-
-If migration 004 has not already been applied to your existing database, select the correct database in the MySQL client and run it once.
+From the repository root, open the MySQL client with `mysql -u root -p`, then run:
 
 ```sql
-USE loan_db;
-SOURCE C:/projects/loan-origination/backend/database/migrations/004_create_users.sql
+SHOW DATABASES LIKE 'loan_db';
 ```
 
-For a fresh setup the full schema already creates `users`. The full schema drops existing tables.
+Only if the result is empty, load the fresh schema from the same client.
 
-### Create employees manually
+```sql
+SOURCE backend/database/schema.sql;
+```
 
-Run these PowerShell commands from the repository root with a JDK installed. They use the backend's existing Spring Security dependency and print a BCrypt hash for each password. Use distinct passwords of at least 12 characters and no more than 72 UTF-8 bytes.
+The schema creates nine tables and seeds PERSONAL and EDUCATION in `product_config`. Product amount limits, tenure limits, minimum income, annual rate and co-borrower rules come from that table.
+
+**Existing database.** Inspect the installed schema and apply only missing migrations to the intended database, in numeric order. [Migration 003](backend/database/migrations/003_widen_eligibility_amounts.sql) widens the nullable EMI and FOIR columns. [Migration 004](backend/database/migrations/004_create_users.sql) creates `users`. Back up existing data before applying a migration. Fresh installs already include both changes.
+
+### 3. Configure the backend
+
+In a PowerShell terminal at the repository root, run the following. Generate a new signing key for first-time setup. Reuse the same securely stored key across restarts if existing tokens should remain valid.
 
 ```powershell
-cd backend
+Set-Location backend
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'MySQL password' -AsSecureString)).Password
+$jwtBytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+try { $rng.GetBytes($jwtBytes) } finally { $rng.Dispose() }
+$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+```
+
+| Setting | Default or purpose |
+| --- | --- |
+| `DB_PASSWORD` | Required database password. Enter it in the terminal or private IDE settings. |
+| `JWT_SECRET` | Required Base64 signing key containing at least 32 random bytes. |
+| `db.url` and `db.user` | `jdbc:mysql://localhost:3306/loan_db` and `root`. Use `DB_URL` and `DB_USER` environment overrides when your setup differs. |
+| `app.business-date` | Blank uses the backend's local date. Set `YYYY-MM-DD` for a controlled demonstration. |
+| `app.auth.token-ttl-seconds` | `3600` seconds. |
+| `app.overdue-review.enabled` | `true`. Controls scheduled runs. Manual runs remain available. |
+| `app.overdue-review.time` | `09:00`, using the job's fixed Asia/Kolkata zone. |
+| `app.core-data-push.enabled` | `true`. Enables background polling. |
+| `app.core-data-push.interval-seconds` | `10` seconds between completed polls. |
+| `app.overdue-review.csv-directory` | `var/pending-reviews`, relative to the backend working directory by default. |
+| Approval form output | `var/loan-forms` relative to the working directory, set by `ApplicationFormGenerator`. |
+
+For a business-date or schedule override, set the corresponding property locally in the Spring run configuration. The checked-in [application.properties](backend/src/main/resources/application.properties) contains safe defaults. Keep credentials in environment variables or local IDE settings. If you keep a local credential file, store it under the ignored `.secrets/` directory. Keep JWTs and customer records out of Git.
+
+### 4. Create employee accounts
+
+Accounts are provisioned manually. Use distinct passwords of at least 12 characters and no more than 72 UTF-8 bytes. From `backend/`, generate two BCrypt hashes with the existing Spring Security dependency.
+
+```powershell
 .\mvnw.cmd -q dependency:build-classpath '-Dmdep.outputFile=target/bcrypt-classpath.txt'
-$classpath = (Get-Content target/bcrypt-classpath.txt -Raw).Trim()
-$hashScript = @'
+$bcryptClasspath = (Get-Content target/bcrypt-classpath.txt -Raw).Trim()
+$bcryptScript = @'
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 String password = System.getenv("LOCAL_BCRYPT_PASSWORD");
 if (password.isBlank() || password.length() < 12 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) { System.err.println("Use at least 12 characters and at most 72 UTF-8 bytes"); } else { System.out.println(new BCryptPasswordEncoder().encode(password)); }
 /exit
 '@
 
-foreach ($role in @('ADMIN', 'USER')) {
-    $env:LOCAL_BCRYPT_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host "$role password" -AsSecureString)).Password
+foreach ($employeeRole in @('ADMIN', 'USER')) {
+    $env:LOCAL_BCRYPT_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host "$employeeRole password" -AsSecureString)).Password
     try {
-        Write-Host "$role BCrypt hash"
-        $hashScript | jshell --class-path $classpath --feedback silent
+        $bcryptScript | jshell --class-path $bcryptClasspath --feedback silent
     } finally {
         Remove-Item Env:LOCAL_BCRYPT_PASSWORD
     }
 }
 ```
 
-In MySQL, replace the email placeholders with distinct lowercase addresses and the hash placeholders with the hashes you generated. Paste only hashes into SQL.
+In the MySQL client, select your fresh application database. Replace each hash placeholder locally with its generated BCrypt hash. The email addresses are fictional.
 
 ```sql
+USE loan_db;
 INSERT INTO users (name, email, password_hash, role)
-VALUES ('Initial Admin', '<admin-email>', '<admin-bcrypt-hash>', 'ADMIN');
-
-INSERT INTO users (name, email, password_hash, role)
-VALUES ('Initial User', '<user-email>', '<user-bcrypt-hash>', 'USER');
+VALUES ('Demo Admin', 'admin@example.test', '<admin-bcrypt-hash>', 'ADMIN'),
+       ('Demo User', 'user@example.test', '<user-bcrypt-hash>', 'USER');
 ```
 
-### Start the backend
+### 5. Start the backend and frontend
 
-The backend listens on port 8080. From the repository root, enter `backend/` so forms and CSVs resolve to the right location. If `DB_PASSWORD` and `JWT_SECRET` are already set in this terminal, run only the directory and Maven commands. The other commands are for first-time setup.
+Use the same configured terminal from `backend/`.
 
 ```powershell
-cd backend
-$jwtBytes = New-Object byte[] 32
-$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($jwtBytes)
-$rng.Dispose()
-$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
-$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'MySQL password' -AsSecureString)).Password
-
 .\mvnw.cmd spring-boot:run
 ```
 
-Changing the signing key invalidates previously issued tokens. The token lifetime defaults to 3,600 seconds through `app.auth.token-ttl-seconds`. Browser requests are allowed from `http://localhost:5173` for the local React frontend.
+The default backend is [http://localhost:8080](http://localhost:8080). In IntelliJ, load `backend/pom.xml` as the Maven project and set the run configuration's working directory to `$PROJECT_DIR$/backend`. Starting from this directory places relative form and CSV output under `backend/var/`.
 
-In IntelliJ, keep the repository root open. In the Maven tool window, detach the old root POM if it is still listed, link `backend/pom.xml`, and reload Maven projects. Edit the existing Spring Boot run configuration in place. Select the imported backend module, keep the same main class, and set **Working directory** to `$PROJECT_DIR$/backend`. Leave its environment variables as they are and keep the configuration local. If you previously set an absolute CSV output override, check that it points to the intended directory.
-
-In Postman, send `POST /api/auth/login` with JSON containing your employee email and password. Copy `accessToken` from the response and select **Bearer Token** in the Authorization tab for protected requests. `GET /api/auth/me` returns the current employee ID, name, email, and role. Missing, invalid, expired, or inactive-account tokens return `401`. A valid token with insufficient permission returns `403`.
-
-| Operation | ADMIN | USER |
-| --- | --- | --- |
-| Customer and product APIs | Yes | Yes |
-| Draft creation and editing, submission, loan details, history, forms and disbursement details | Yes | Yes |
-| Approval, rejection, disbursement and overdue utility APIs | Yes | No |
-| Reporting routes | Yes | No |
-
-Submit and disburse take no request body. Approve accepts an optional JSON reason. Reject requires a JSON reason. Old `userCode` and `reviewerCode` values do not affect audit history. Employee actions use `EMP-<id>` and internal jobs continue under their existing system identity.
-
-Employees are loaded from MySQL on every authenticated request so role changes and deactivation apply to existing tokens. For a local demo, keep account provisioning on the trusted machine and send tokens only over loopback or HTTPS.
-
-## SQL reports
-
-In Postman, log in at `POST /api/auth/login` with an ADMIN account. Use the returned `accessToken` under **Authorization → Bearer Token**. All report requests use GET with an empty body. Expect `401` without a valid token and `403` with a USER token.
-
-All paths below start with `/api/reports`.
-
-| Path | Parameters | What it returns |
-| --- | --- | --- |
-| `/application-register` | Optional `product` and `status`, such as `PERSONAL` and `DRAFT` | One row per matching application. Drafts can have a null EMI and submission date. |
-| `/pipeline` | `groupBy=product-status` (default) or `groupBy=branch-product` | Application counts and requested totals by the selected grouping. |
-| `/disbursements` | Required `startDate` and `endDate` in `YYYY-MM-DD`. Optional `groupBy=daily\|monthly\|quarterly` and `branchWise=true`. Defaults are daily and overall. | Counts and actual disbursed amounts for the inclusive range. Periods are calendar dates, months, or quarters. Completed `EXIT` loans are included. |
-| `/overdue-reviews` | None | Currently under review for more than two calendar days as of the business date. |
-| `/customers-without-disbursement` | None | Customer ID and name for applicants who have never received a disbursement. |
-| `/repeat-applicants` | None | Customer ID, name, application count, and total requested amount across all statuses. |
-
-Invalid filter values, reversed date ranges, and unsupported groups return `400`. An empty result is `[]`. Overall disbursement rows have null branch fields. Branch reports group by branch code and choose the minimum recorded branch name within each group as the display label. Months and quarters show totals within the requested range, so the first and last periods can be partial.
-
-`backend/database/reports.sql` contains the twelve parameterized SELECT statements and MySQL Workbench substitution instructions. The integration tests run those statements against the same data used by the APIs and compare the rows. Run the report integration tests against a fresh isolated schema for repeatable fixture totals.
-
-## Employee frontend
-
-Start the Spring Boot backend on port 8080 with its existing database and JWT
-environment settings. Use existing employee accounts. From the repository root:
+In a second terminal at the repository root:
 
 ```powershell
-cd frontend
+Set-Location frontend
 npm ci
 npm run dev
 ```
 
-Open http://localhost:5173. The backend allows this exact browser origin.
-The API defaults to http://localhost:8080. For a different local backend, copy
-`.env.example` to `.env.local`, adjust `VITE_API_BASE_URL`, and restart Vite.
-Vite environment variables are visible in the browser. Keep credentials and
-signing secrets in the backend environment.
+Open [http://localhost:5173](http://localhost:5173). The API base defaults to `http://localhost:8080`. To override it, copy [`.env.example`](frontend/.env.example) to `.env.local`, set `VITE_API_BASE_URL`, and restart Vite. The backend allows the exact browser origin `http://localhost:5173`. Vite variables are visible in the browser, so keep them free of secrets.
 
-Run `npm run build` to create `dist/`. Stop the dev server before running
-`npm run preview`, since both use port 5173.
+To generate the production bundle from `frontend/`:
 
-Sign in as an ADMIN or USER. Both roles can open Dashboard, Customers, and Loan
-Applications. ADMIN also sees Credit Review, Disbursements, Reports, and
-Utilities.
-Refresh a selected route to confirm the session and route are restored.
-As a USER, open `/reports` directly to verify that access is denied while the
-session stays active. Log out and revisit `/dashboard` to confirm the redirect.
+```powershell
+npm run build
+```
 
-The dashboard uses `GET /api/loans` for current status counts and the five newest
-applications. The Approved card counts applications currently in APPROVED.
-The ADMIN dashboard also uses `GET /api/reports/disbursements` for the total of
-recorded payouts, including EXIT loans. USER sessions skip that report request.
+## Roles and loan lifecycle
 
-On **Customers**, search by ID, a partial name, or a 10-digit mobile number.
-Use **New Customer** to register an employee-managed customer record. The
-confirmation shows the assigned ID and links to the details page. The details
-page shows the customer record and associated loan applications in read-only
-form. Search results keep address and KYC details off the table.
+| Operation | USER | ADMIN |
+| --- | --- | --- |
+| Register and search customers, view product rules | Yes | Yes |
+| Create, edit and submit drafts, view loan history and approved forms | Yes | Yes |
+| View recorded disbursements | Yes | Yes |
+| Approve, reject and disburse | No | Yes |
+| Reports, overdue runs, alerts, execution history and CSV download | No | Yes |
 
-On **Loan Applications**, filter by product or status, or open a loan to view
-its details and history. Create a draft from this list or from a customer
-record. Both employee roles can edit and submit drafts. The backend returns the
-stored EMI, FOIR, eligibility result, and any reasons after submission.
+- `DRAFT → UNDER_REVIEW` when eligibility passes, or `DRAFT → REJECTED` with all failed rules.
+- `UNDER_REVIEW → APPROVED` generates the HTML form. A reviewer can instead move the loan to `REJECTED` with a reason.
+- `APPROVED → DISBURSED → EXIT` records the full payout, then pushes the core record and logs a `CORE_DATA_PUSH` action by `SYSTEM` in the same transaction as the move to EXIT.
 
-ADMIN employees can open **Credit Review** to approve eligible applications
-or reject with a reason. Open **Disbursements** to confirm a simulated payout
-for the full approved amount. Both roles can open loan details to view a
-recorded payout and download the backend-generated HTML form. Use **Refresh
-application** to see a later EXIT transition and its SYSTEM history entry.
+The dashboard status counts show each application's current state. When a loan moves from `DISBURSED` to `EXIT`, it leaves the Disbursed count. Its recorded payout still contributes to the ADMIN dashboard's total disbursed amount.
 
-On **Reports**, choose a report, set its filters if needed, and select
-**Generate Report**. Reports show the search results and aggregates returned
-by the backend. The Overdue Reviews report is read-only.
+## Reports and utilities
 
-On **Utilities**, select **Run Utility Now** to run overdue review and refresh
-the historical alerts and execution log. Select **Download CSV** to save the
-existing export for the current business date. The download does not run the
-utility. The default server directory is `backend/var/pending-reviews/`.
-CoreDataPush execution logs are unavailable through the API.
+The six ADMIN reports are available in the React portal and under `/api/reports`. [reports.sql](backend/database/reports.sql) contains the twelve parameterized query variants.
 
-The app stores the JWT in sessionStorage, typically scoped to the browser tab.
-It survives a refresh and is available to scripts on the same origin, so an XSS
-vulnerability could expose it. There is no refresh token. The backend checks
-permissions on requests regardless of what the frontend displays.
+| GET path | Filters and output |
+| --- | --- |
+| `/api/reports/application-register` | Optional `product` and `status`. Includes application, customer, amount, EMI and submission date. |
+| `/api/reports/pipeline` | `groupBy=product-status` or `branch-product`. Counts and sums requested amounts. |
+| `/api/reports/disbursements` | Required inclusive `startDate` and `endDate` in ISO format, optional `groupBy` of daily, monthly or quarterly, and `branchWise`. Totals actual payouts including EXIT cases. |
+| `/api/reports/overdue-reviews` | Current under-review cases waiting more than two calendar days. |
+| `/api/reports/customers-without-disbursement` | Customers with an application and no payout. |
+| `/api/reports/repeat-applicants` | Repeat customers, application count and total requested amount. |
+
+**Overdue review.** The job checks pending reviews daily. ADMIN can also select **Run Utility Now**. It creates at most one persistent alert per overdue loan and exports all pending reviews with `OverdueFlag`. **Download CSV** serves the existing `pending_reviews_YYYYMMDD.csv` for the business date. A header-only CSV is valid when there are no pending reviews.
+
+**CoreDataPush.** The polling job reads `DISBURSED` loans and stores one simulated core record per application. It retries applications left in `DISBURSED` after an unsuccessful push. A successful push appears in loan history. There is no manual CoreDataPush endpoint.
+
+## REST API overview
+
+Use `POST /api/auth/login` with email and password to obtain a token. Send it as `Authorization: Bearer <accessToken>` for protected requests. The frontend attaches it using Axios.
+
+| Area | Endpoints |
+| --- | --- |
+| Identity | `POST /api/auth/login`, `GET /api/auth/me` |
+| Customers and products | `POST /api/customers`, `GET /api/customers/{id}`, `GET /api/customers/search?name=...` or `?mobile=...`, `GET /api/products`, `GET /api/products/{product}` |
+| Loan drafts and history | `GET` and `POST /api/loans`, `GET` and `PUT /api/loans/{id}`, `GET /api/loans/customer/{customerId}`, `POST /api/loans/{id}/submit`, `GET /api/loans/{id}/history` |
+| Credit and payout | `POST /api/loans/{id}/approve`, `/reject`, `/disburse`. `GET /api/loans/{id}/form` and `/disbursement` read stored results. |
+| Overdue utility | Under `/api/utilities/overdue-review`, use `POST /run` or `GET /alerts`, `/runs`, `/download`. |
+
+Submit and disburse require no body. Approval accepts an optional JSON `reason`. Rejection requires it. The backend supplies the audit identity.
+
+## Automated tests
+
+Use a **fresh isolated schema and dedicated account for each full integration run**. The application schema starts with reset statements, so the procedure below extracts only its table definitions and seed data. The test account receives permissions on its test schema only. If possible, use a separate local MySQL instance. The example uses MySQL 8.4 on port 3306 and works with a separate schema on that server.
+
+From the repository root in a **separate PowerShell terminal**, create a unique test schema and account. MySQL prints a generated test password. Keep it local and use it only when prompted below.
+
+```powershell
+$testTag = [Guid]::NewGuid().ToString('N').Substring(0, 12)
+$testSchema = "loan_test_$testTag"
+$testUser = "loan_test_$testTag"
+$testPort = 3306
+
+$schemaText = Get-Content backend/database/schema.sql -Raw
+$ddlStart = $schemaText.IndexOf('CREATE TABLE customer')
+if ($ddlStart -lt 0) { throw 'Could not locate the table definitions' }
+$testDdl = $schemaText.Substring($ddlStart)
+if ($testDdl -match '(?im)^\s*(DROP|TRUNCATE|DELETE|USE|CREATE\s+DATABASE)\b') {
+    throw 'Unexpected reset or database-selection statement'
+}
+
+mysql --protocol=TCP -h localhost -P $testPort -u root -p -e "CREATE DATABASE $testSchema CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE USER '$testUser'@'localhost' IDENTIFIED BY RANDOM PASSWORD; GRANT SELECT, INSERT, UPDATE, DELETE ON $testSchema.* TO '$testUser'@'localhost';"
+if ($LASTEXITCODE -ne 0) { throw 'Test database setup failed' }
+
+$testDdl | mysql --protocol=TCP -h localhost -P $testPort -u root -p --database=$testSchema
+if ($LASTEXITCODE -ne 0) { throw 'Test schema import failed' }
+
+$env:LOAN_TEST_DB_URL = "jdbc:mysql://localhost:${testPort}/$testSchema"
+$env:LOAN_TEST_DB_USER = $testUser
+$env:LOAN_TEST_DB_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Generated test-account password' -AsSecureString)).Password
+$env:DB_URL = $env:LOAN_TEST_DB_URL
+$env:DB_USER = $env:LOAN_TEST_DB_USER
+$env:DB_PASSWORD = $env:LOAN_TEST_DB_PASSWORD
+
+Set-Location backend
+.\mvnw.cmd test
+```
+
+Integration classes are enabled by `LOAN_TEST_DB_URL`. Without it, those tests are skipped. Reports are written to `backend/target/surefire-reports/`. These tests create fictional records, so keep the test variables scoped to this terminal and use a fresh schema for future runs.
+
+**Phase 8.8 verification.** The frontend production build passed. The full Maven suite ran against isolated MySQL and passed all 88 tests, with zero failures, errors or skips. Live Chrome checks verified both roles, the loan workflow, restart persistence, all six reports, and scheduled and manual utility runs with CSV download. The production preview also passed layout and keyboard checks at 1440, 1024, 768 and 390 px. The Test Case Document records 78 documented scenarios.
+
+## Submission documents
+
+| Document | Files |
+| --- | --- |
+| Design Document | [PDF](docs/Design_Document.pdf) · [editable DOCX](docs/Design_Document.docx) |
+| Final ER Diagram | [PDF](docs/ER_Diagram.pdf) · [PNG](docs/ER_Diagram.png) · [editable SVG](docs/ER_Diagram.svg) |
+| Test Case Document | [PDF](docs/Test_Case_Document.pdf) · [editable DOCX](docs/Test_Case_Document.docx) |
+
+The final ER diagram reflects the current SQL schema. The old [Workbench model](docs/loan-origination.mwb) and [original ER image](docs/er-diagram.png) are historical references. The Workbench model was left unchanged.
+
+## Troubleshooting
+
+| Symptom | Check |
+| --- | --- |
+| Missing `DB_PASSWORD` | Set it in the shell or IDE configuration that launches Spring Boot. Restart from that environment. |
+| Missing or invalid `JWT_SECRET` | Set the Base64 output of the 32-byte generator above. Sign in again if the key changed. |
+| MySQL connection failure | Check the MySQL service, host and port, selected schema, credentials and grants. |
+| Port 8080 in use | Use `Get-NetTCPConnection -LocalPort 8080 -State Listen` to identify the listener. Stop only your old backend or configure a different backend port and update the frontend base URL. |
+| Frontend cannot connect | Start Spring Boot, check `VITE_API_BASE_URL`, restart Vite after changing it, and open `http://localhost:5173`. |
+| HTTP 401 | Sign in again and confirm that the token is attached to the request. |
+| HTTP 403 | Sign in as ADMIN for restricted actions. |
+| CSV download returns 404 | Restart Spring Boot if it was running before the endpoint was compiled. If the restarted endpoint still returns 404, confirm the business date and run the overdue utility to generate that date's export. |
+| Generated files in an unexpected folder | Run with `backend/` as the working directory and check any CSV directory override. |
+| No pending reviews | A header-only CSV is valid. Review records must currently be in `UNDER_REVIEW` to appear in the export. |
+
+## Limitations
+
+- Payout and core banking are simulated, and documents are stored locally. Browser session storage is readable by scripts on the same origin, and the application uses no refresh token.
