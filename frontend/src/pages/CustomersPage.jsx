@@ -53,7 +53,7 @@ export default function CustomersPage() {
     <>
       <header className="customer-heading">
         <h1>Customers</h1>
-        <Link className="app-button customer-action" to="/customers/new">New Customer</Link>
+        <Link className="app-button customer-action button-primary" to="/customers/new">New Customer</Link>
       </header>
       <section className="app-panel customer-panel">
         <h2>Find a customer</h2>
@@ -89,13 +89,13 @@ export default function CustomersPage() {
         <section className="app-panel customer-panel">
           <h2>Search results</h2>
           <div className="table-scroll" tabIndex="0" role="region" aria-label="Customer search results">
-            <table className="loans-table">
+            <table className="loans-table record-table">
               <thead><tr><th scope="col">Customer ID</th><th scope="col">Name</th><th scope="col">Mobile</th><th scope="col">Details</th></tr></thead>
               <tbody>
                 {customers.map((customer) => (
                   <tr key={customer.customerId}>
                     <th scope="row">{customer.customerId}</th>
-                    <td>{customer.name}</td>
+                    <td className="table-description">{customer.name}</td>
                     <td>{customer.mobile}</td>
                     <td><Link to={'/customers/' + customer.customerId} aria-label={'View customer ' + customer.customerId}>View</Link></td>
                   </tr>

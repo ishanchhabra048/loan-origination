@@ -49,26 +49,26 @@ function QueueTable({ title, loans, creditReview = false }) {
       <h2>{title}</h2>
       {loans.length === 0 ? <p className="muted">No applications in this queue.</p> : (
         <div className="table-scroll" role="region" aria-label={title} tabIndex="0">
-          <table className="loans-table">
+          <table className="loans-table record-table">
             <thead>
               <tr>
                 <th>Application</th><th>Customer ID</th><th>Product</th>
                 {creditReview && <th>Branch</th>}
-                <th>{creditReview ? 'Requested amount' : 'Approved amount'}</th>
-                {creditReview && <><th>Proposed EMI</th><th>FOIR</th><th>Submitted</th></>}
+                <th className="table-number">{creditReview ? 'Requested amount' : 'Approved amount'}</th>
+                {creditReview && <><th className="table-number">Proposed EMI</th><th className="table-number">FOIR</th><th>Submitted</th></>}
                 <th>Status</th><th>Action</th>
               </tr>
             </thead>
             <tbody>
               {loans.map((loan) => (
                 <tr key={loan.applicationId}>
-                  <th scope="row">{loan.applicationNumber}</th>
+                  <th scope="row" className="reference-text table-description">{loan.applicationNumber}</th>
                   <td>{loan.customerId}</td><td>{loan.product}</td>
-                  {creditReview && <td>{loan.branchName} ({loan.branchCode})</td>}
-                  <td>{money(loan.requestedAmount)}</td>
+                  {creditReview && <td className="table-description">{loan.branchName} ({loan.branchCode})</td>}
+                  <td className="table-number">{money(loan.requestedAmount)}</td>
                   {creditReview && (
-                    <><td>{money(loan.proposedEmi)}</td>
-                      <td>{loan.foirPercentage == null ? '—' : Number(loan.foirPercentage).toFixed(2) + '%'}</td>
+                    <><td className="table-number">{money(loan.proposedEmi)}</td>
+                      <td className="table-number">{loan.foirPercentage == null ? '—' : Number(loan.foirPercentage).toFixed(2) + '%'}</td>
                       <td>{timestamp(loan.submittedAt)}</td></>
                   )}
                   <td><span className="status-label" data-status={loan.status}>{loanStatus(loan.status)}</span></td>

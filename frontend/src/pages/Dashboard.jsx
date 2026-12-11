@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import api from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 
@@ -120,7 +121,7 @@ export default function Dashboard() {
           </div>
         ))}
         {isAdmin && (
-          <div className="app-panel summary-card">
+          <div className="app-panel summary-card summary-total">
             <dt>Total disbursed amount</dt>
             <dd>{disbursedTotal ?? '—'}</dd>
           </div>
@@ -128,37 +129,44 @@ export default function Dashboard() {
       </dl>
 
       <div className="dashboard-detail">
-        <section className="app-panel">
+        <section className="app-panel dashboard-panel">
           <h2>Application status</h2>
           {loans?.length > 0 ? (
             <ul className="status-list">
               {counts.map(({ status, count }) => (
-                <li key={status}>
+                <li key={status} data-status={status}>
                   <div className="status-count"><span>{statuses[status]}</span><strong>{count}</strong></div>
-                  <div className="status-track" aria-hidden="true">
-                    <div style={{ width: (count / loans.length * 100) + '%' }} />
-                  </div>
+                  {count > 0 && (
+                    <div className="status-track" aria-hidden="true">
+                      <div style={{ width: (count / loans.length * 100) + '%' }} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
           ) : <p className="muted">{loans ? 'No applications yet.' : loanError ? 'Application counts are unavailable.' : 'Loading applications…'}</p>}
         </section>
 
-        <section className="app-panel">
-          <h2>Recent loan applications</h2>
+        <section className="app-panel dashboard-panel">
+          <div className="dashboard-section-heading">
+            <h2>Recent loan applications</h2>
+            <Link to="/loans">View all loans</Link>
+          </div>
           {loans?.length > 0 ? (
             <div className="table-scroll" tabIndex="0" role="region" aria-label="Recent loan applications">
-              <table className="loans-table">
+              <table className="loans-table dashboard-table">
                 <thead>
-                  <tr><th>Application</th><th>Product</th><th>Requested amount</th><th>Status</th></tr>
+                  <tr><th>Application</th><th>Product</th><th className="amount-column">Requested amount</th><th>Status</th></tr>
                 </thead>
                 <tbody>
                   {/* The loans API returns the newest application IDs first. */}
                   {loans.slice(0, 5).map((loan) => (
                     <tr key={loan.applicationId}>
-                      <th scope="row">{loan.applicationNumber}</th>
+                      <th scope="row" className="reference-text">
+                        <Link to={'/loans/' + loan.applicationId}>{loan.applicationNumber}</Link>
+                      </th>
                       <td className="loan-product">{loan.product.toLowerCase()}</td>
-                      <td>{currency.format(loan.requestedAmount)}</td>
+                      <td className="amount-column">{currency.format(loan.requestedAmount)}</td>
                       <td><span className="status-label" data-status={loan.status}>{statuses[loan.status]}</span></td>
                     </tr>
                   ))}

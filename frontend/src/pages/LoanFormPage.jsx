@@ -9,10 +9,13 @@ const emptyDraft = {
   tenureMonths: '', monthlyIncome: '', existingMonthlyObligations: '0', hasCoBorrower: false,
 };
 
-const fields = [
-  ['branchCode', 'Branch code', 10], ['branchName', 'Branch name', 60],
-  ['requestedAmount', 'Requested amount'], ['tenureMonths', 'Tenure in months'],
-  ['monthlyIncome', 'Monthly net income'], ['existingMonthlyObligations', 'Existing monthly obligations'],
+const fieldGroups = [
+  ['Branch', [['branchCode', 'Branch code', 10], ['branchName', 'Branch name', 60]]],
+  ['Loan terms', [['requestedAmount', 'Requested amount (₹)'], ['tenureMonths', 'Tenure (months)']]],
+  ['Income and obligations', [
+    ['monthlyIncome', 'Monthly net income (₹)'],
+    ['existingMonthlyObligations', 'Existing monthly obligations (₹, optional)'],
+  ]],
 ];
 
 export default function LoanFormPage() {
@@ -204,7 +207,7 @@ function LoanForm({ id, initialCustomerId }) {
             {error && <p className="error-message" role="alert">{error}</p>}
             {editing && <p>Customer ID {draft.customerId} · Product {draft.product}</p>}
             {!editing && (
-              <div>
+              <div className="loan-product-field">
                 <label htmlFor="loan-product">Loan product</label>
                 <select id="loan-product" required value={draft.product} onChange={(event) => setDraft({ ...draft, product: event.target.value })}>
                   <option value="">Select a product</option>
@@ -216,24 +219,32 @@ function LoanForm({ id, initialCustomerId }) {
               <aside className="loan-config">
                 <h3>Configured limits</h3>
                 <dl className="customer-details">
-                  <div><dt>Loan amount range</dt><dd>{money(config.minAmount)} – {money(config.maxAmount)}</dd></div>
+                  <div><dt>Loan amount range</dt><dd className="numeric">{money(config.minAmount)} – {money(config.maxAmount)}</dd></div>
                   <div><dt>Tenure range</dt><dd>{config.minTenure}–{config.maxTenure} months</dd></div>
-                  <div><dt>Minimum monthly income</dt><dd>{money(config.minIncome)}</dd></div>
-                  <div><dt>Configured annual interest</dt><dd>{config.annualRate}%</dd></div>
+                  <div><dt>Minimum monthly income</dt><dd className="numeric">{money(config.minIncome)}</dd></div>
+                  <div><dt>Configured annual interest</dt><dd className="numeric">{config.annualRate}%</dd></div>
                   <div><dt>Co-borrower allowed</dt><dd>{config.coBorrowerAllowed ? 'Yes' : 'No'}</dd></div>
                 </dl>
                 <p className="muted">Eligibility is assessed when you submit the draft.</p>
               </aside>
             )}
-            <div className="loan-fields">
-              {fields.map(([name, label, maxLength]) => (
-                <label key={name}>{label}
-                  <input required={name !== 'existingMonthlyObligations'} maxLength={maxLength}
-                    inputMode={maxLength ? 'text' : name === 'tenureMonths' ? 'numeric' : 'decimal'}
-                    value={draft[name]} onChange={(event) => setDraft({ ...draft, [name]: event.target.value })} />
-                </label>
-              ))}
-            </div>
+            <p className="muted form-note">Fields are required unless marked optional.</p>
+            {fieldGroups.map(([title, fields]) => (
+              <fieldset className="form-group" key={title}>
+                <legend>{title}</legend>
+                <div className="form-grid">
+                  {fields.map(([name, label, maxLength]) => (
+                    <div key={name}>
+                      <label htmlFor={'loan-' + name}>{label}</label>
+                      <input id={'loan-' + name} name={name} className={maxLength ? undefined : 'numeric'}
+                        required={name !== 'existingMonthlyObligations'} maxLength={maxLength}
+                        inputMode={maxLength ? 'text' : name === 'tenureMonths' ? 'numeric' : 'decimal'}
+                        value={draft[name]} onChange={(event) => setDraft({ ...draft, [name]: event.target.value })} />
+                    </div>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
             <label className="loan-checkbox">
               <input type="checkbox" checked={draft.hasCoBorrower}
                 onChange={(event) => setDraft({ ...draft, hasCoBorrower: event.target.checked })} />
@@ -242,7 +253,7 @@ function LoanForm({ id, initialCustomerId }) {
             {draft.hasCoBorrower && config && !config.coBorrowerAllowed && (
               <p className="muted">This product does not allow a co-borrower. The backend checks this on submission.</p>
             )}
-            <button className="app-button" disabled={saving}>{saving ? 'Saving…' : 'Save draft'}</button>
+            <button className="app-button button-primary" disabled={saving}>{saving ? 'Saving…' : 'Save draft'}</button>
           </form>
         </section>
       )}

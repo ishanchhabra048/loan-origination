@@ -12,26 +12,21 @@
 
 .customer-search {
   display: grid;
-  grid-template-columns: minmax(9rem, 1fr) minmax(10rem, 2fr) auto;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 2fr) auto;
   align-items: end;
   gap: 0.75rem;
+  max-width: 46rem;
 }
 
-.customer-form { display: grid; gap: 0.9rem; max-width: 38rem; }
+.customer-search button { min-height: 2.8rem; justify-self: start; }
+.customer-form { display: grid; gap: 0.9rem; max-width: 46rem; }
 .customer-form .error-message { margin: 0; }
-.customer-search select, .customer-form textarea {
-  width: 100%;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid #91a6a5;
-  border-radius: 0.5rem;
-  background: white;
-  color: inherit;
-  font: inherit;
-}
-.customer-form textarea { display: block; min-height: 5rem; resize: vertical; }
+.form-note { margin: 0; }
+.form-group { min-width: 0; border: 0; margin: 0; padding: 0; }
+.form-group legend { padding: 0; margin-bottom: 0.5rem; font-weight: 600; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.form-wide { grid-column: 1 / -1; }
 .customer-action { display: inline-block; text-decoration: none; }
-.customer-action:disabled { opacity: 0.7; cursor: wait; }
-.customer-success { padding: 0.7rem; border-radius: 0.4rem; background: #e5f3ea; color: #1c5f46; }
 .customer-loan-status { text-transform: capitalize; }
 
 .customer-details {
@@ -40,9 +35,15 @@
   gap: 1rem;
   margin: 0;
 }
-.customer-details dt { color: var(--muted); font-weight: 650; }
+.customer-details dt { color: var(--muted); font-weight: 600; }
 .customer-details dd { margin: 0.2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.detail-group { margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid var(--line); }
+.detail-group h3 { margin: 0 0 0.55rem; }
+
+.record-table th, .record-table td { padding: 0.5rem 0.55rem; }
+.record-table .table-number { text-align: right; }
+.record-table .table-description { min-width: 8rem; max-width: 16rem; white-space: normal; overflow-wrap: anywhere; }
 
 @media (max-width: 38rem) {
-  .customer-search { grid-template-columns: minmax(0, 1fr); }
+  .customer-search, .form-grid { grid-template-columns: minmax(0, 1fr); }
 }

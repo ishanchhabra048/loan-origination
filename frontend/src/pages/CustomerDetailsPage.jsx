@@ -51,7 +51,7 @@ function CustomerDetails({ id }) {
       <header className="customer-heading">
         <h1>Customer details</h1>
         <div className="customer-actions">
-          {customer && <Link className="app-button customer-action" to={'/loans/new?customerId=' + customer.customerId}>New loan application</Link>}
+          {customer && <Link className="app-button customer-action button-primary" to={'/loans/new?customerId=' + customer.customerId}>New loan application</Link>}
           <Link to="/customers">Back to customer search</Link>
         </div>
       </header>
@@ -66,10 +66,15 @@ function CustomerDetails({ id }) {
               <div><dt>Customer ID</dt><dd>{customer.customerId}</dd></div>
               <div><dt>Date of birth</dt><dd>{displayDate(customer.dateOfBirth)}</dd></div>
               <div><dt>Mobile number</dt><dd>{customer.mobile}</dd></div>
-              <div><dt>Address</dt><dd>{customer.address || '—'}</dd></div>
-              <div><dt>KYC details</dt><dd>{customer.kycDetails || '—'}</dd></div>
               {customer.createdAt && <div><dt>Created date</dt><dd>{displayDate(customer.createdAt)}</dd></div>}
             </dl>
+            <div className="detail-group">
+              <h3>Address and KYC</h3>
+              <dl className="customer-details">
+                <div><dt>Address</dt><dd>{customer.address || '—'}</dd></div>
+                <div><dt>KYC details</dt><dd>{customer.kycDetails || '—'}</dd></div>
+              </dl>
+            </div>
           </>
         )}
       </section>
@@ -81,16 +86,16 @@ function CustomerDetails({ id }) {
           {loans?.length === 0 && <p className="muted">This customer has no loan applications.</p>}
           {loans?.length > 0 && (
             <div className="table-scroll" tabIndex="0" role="region" aria-label="Customer loan applications">
-              <table className="loans-table">
+              <table className="loans-table record-table">
                 <thead>
-                  <tr><th scope="col">Application</th><th scope="col">Product</th><th scope="col">Requested amount</th><th scope="col">Status</th><th scope="col">Submitted or created</th></tr>
+                  <tr><th scope="col">Application</th><th scope="col">Product</th><th scope="col" className="table-number">Requested amount</th><th scope="col">Status</th><th scope="col">Submitted or created</th></tr>
                 </thead>
                 <tbody>
                   {loans.map((loan) => (
                     <tr key={loan.applicationId}>
-                      <th scope="row">{loan.applicationNumber}</th>
+                      <th scope="row" className="reference-text table-description"><Link to={'/loans/' + loan.applicationId}>{loan.applicationNumber}</Link></th>
                       <td className="loan-product">{loan.product.toLowerCase()}</td>
-                      <td>{currency.format(loan.requestedAmount)}</td>
+                      <td className="table-number">{currency.format(loan.requestedAmount)}</td>
                       <td><span className="status-label customer-loan-status" data-status={loan.status}>{loan.status.replaceAll('_', ' ').toLowerCase()}</span></td>
                       <td>{displayDate(loan.submittedAt || loan.createdAt)}</td>
                     </tr>

@@ -190,28 +190,58 @@ function LoanDetails({ id, initialNotice }) {
       {loan && (
         <>
           <section className="app-panel loan-panel">
-            <div className="customer-heading">
-              <h2>{loan.applicationNumber}</h2>
+            <div className="customer-heading loan-reference">
+              <h2 className="reference-text">{loan.applicationNumber}</h2>
               <span className="status-label" data-status={loan.status}>{loanStatus(loan.status)}</span>
             </div>
-            <dl className="customer-details">
-              <div><dt>Customer</dt><dd><Link to={'/customers/' + loan.customerId}>{customer?.name ?? ('Customer ' + loan.customerId)}</Link></dd></div>
-              <div><dt>Customer ID</dt><dd>{loan.customerId}</dd></div>
-              <div><dt>Product</dt><dd>{loan.product}</dd></div>
-              <div><dt>Branch</dt><dd>{loan.branchName} ({loan.branchCode})</dd></div>
-              <div><dt>Requested amount</dt><dd>{money(loan.requestedAmount)}</dd></div>
-              <div><dt>Tenure</dt><dd>{loan.tenureMonths} months</dd></div>
-              <div><dt>Monthly net income</dt><dd>{money(loan.monthlyIncome)}</dd></div>
-              <div><dt>Existing monthly obligations</dt><dd>{money(loan.existingMonthlyObligations)}</dd></div>
-              <div><dt>Has co-borrower</dt><dd>{loan.hasCoBorrower ? 'Yes' : 'No'}</dd></div>
-              <div><dt>Annual interest rate</dt><dd>{loan.annualInterestRate == null ? '—' : loan.annualInterestRate + '%'}</dd></div>
-              <div><dt>Created</dt><dd>{timestamp(loan.createdAt)}</dd></div>
-              <div><dt>Submitted</dt><dd>{timestamp(loan.submittedAt)}</dd></div>
-              {loan.decidedAt && <div><dt>Credit decision at</dt><dd>{timestamp(loan.decidedAt)}</dd></div>}
-              {loan.reviewerCode && <div><dt>Reviewer</dt><dd>{loan.reviewerCode}</dd></div>}
-              {loan.decisionReason && <div><dt>Decision remarks</dt><dd>{loan.decisionReason}</dd></div>}
-            </dl>
+            <div className="detail-group">
+              <h3>Customer and application</h3>
+              <dl className="customer-details">
+                <div><dt>Customer</dt><dd><Link to={'/customers/' + loan.customerId}>{customer?.name ?? ('Customer ' + loan.customerId)}</Link></dd></div>
+                <div><dt>Customer ID</dt><dd>{loan.customerId}</dd></div>
+                <div><dt>Product</dt><dd>{loan.product}</dd></div>
+                <div><dt>Branch</dt><dd>{loan.branchName} ({loan.branchCode})</dd></div>
+                <div><dt>Created</dt><dd>{timestamp(loan.createdAt)}</dd></div>
+                <div><dt>Submitted</dt><dd>{timestamp(loan.submittedAt)}</dd></div>
+                <div><dt>Has co-borrower</dt><dd>{loan.hasCoBorrower ? 'Yes' : 'No'}</dd></div>
+              </dl>
+            </div>
             {customerError && <p className="muted">{customerError}</p>}
+            <div className="detail-group">
+              <h3>Financial details</h3>
+              <dl className="customer-details">
+                <div><dt>Requested amount</dt><dd className="numeric">{money(loan.requestedAmount)}</dd></div>
+                <div><dt>Tenure</dt><dd>{loan.tenureMonths} months</dd></div>
+                <div><dt>Annual interest rate</dt><dd className="numeric">{loan.annualInterestRate == null ? '—' : loan.annualInterestRate + '%'}</dd></div>
+                <div><dt>Monthly net income</dt><dd className="numeric">{money(loan.monthlyIncome)}</dd></div>
+                <div><dt>Existing monthly obligations</dt><dd className="numeric">{money(loan.existingMonthlyObligations)}</dd></div>
+              </dl>
+            </div>
+            {(loan.decidedAt || loan.reviewerCode || loan.decisionReason) && (
+              <div className="detail-group">
+                <h3>Credit decision</h3>
+                <dl className="customer-details">
+                  {loan.decidedAt && <div><dt>Credit decision at</dt><dd>{timestamp(loan.decidedAt)}</dd></div>}
+                  {loan.reviewerCode && <div><dt>Reviewer</dt><dd>{loan.reviewerCode}</dd></div>}
+                  {loan.decisionReason && <div><dt>Decision remarks</dt><dd>{loan.decisionReason}</dd></div>}
+                </dl>
+              </div>
+            )}
+            <div className="detail-group">
+              <h3>Eligibility assessment</h3>
+              {loan.eligible == null && <p className="muted">Assessment is unavailable until submission.</p>}
+              <dl className="customer-details">
+                <div><dt>Result</dt><dd><span className="status-label eligibility-label" data-eligible={loan.eligible}>{loan.eligible == null ? 'Pending assessment' : loan.eligible ? 'Eligible' : 'Ineligible'}</span></dd></div>
+                <div><dt>Proposed EMI</dt><dd className="numeric">{money(loan.proposedEmi)}</dd></div>
+                <div><dt>FOIR</dt><dd className="numeric">{loan.foirPercentage == null ? '—' : Number(loan.foirPercentage).toFixed(2) + '%'}</dd></div>
+              </dl>
+              {reasons.length > 0 && (
+                <div className="loan-reasons">
+                  <h4>Eligibility reasons</h4>
+                  <ul>{reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
+                </div>
+              )}
+            </div>
             {(loan.status === 'APPROVED' || wasDisbursed) && (
               <div className="loan-submit">
                 <button type="button" className="app-button" onClick={downloadForm} disabled={downloading}>
@@ -221,12 +251,13 @@ function LoanDetails({ id, initialNotice }) {
               </div>
             )}
             {!error && (canReview || canDisburse) && (
-              <div className="loan-submit">
+              <div className="detail-group">
+                <h3>{canReview ? 'Credit actions' : 'Disbursement action'}</h3>
                 {action ? (
                   <form className="loan-form" onSubmit={applyDecision}>
                     {action === 'disburse' ? (
-                      <p>Confirm simulated disbursement of <strong>{money(loan.requestedAmount)}</strong> for
-                        {' '}{customer?.name ?? ('customer ID ' + loan.customerId)} on application {loan.applicationNumber}.</p>
+                      <p>Confirm simulated disbursement of <strong className="numeric">{money(loan.requestedAmount)}</strong> for
+                        {' '}{customer?.name ?? ('customer ID ' + loan.customerId)} on application <span className="reference-text">{loan.applicationNumber}</span>.</p>
                     ) : (
                       <label htmlFor="credit-reason">
                         {action === 'reject' ? 'Rejection reason' : 'Approval remarks (optional)'}
@@ -235,7 +266,7 @@ function LoanDetails({ id, initialNotice }) {
                       </label>
                     )}
                     <div className="customer-actions">
-                      <button className="app-button" disabled={processing}>
+                      <button className={action === 'reject' ? 'app-button button-danger' : 'app-button button-primary'} disabled={processing}>
                         {processing ? 'Processing…' : action === 'approve' ? 'Confirm approval' : action === 'reject' ? 'Confirm rejection' : 'Confirm disbursement'}
                       </button>
                       <button type="button" className="app-button" disabled={processing} onClick={() => chooseAction('')}>Cancel</button>
@@ -243,9 +274,9 @@ function LoanDetails({ id, initialNotice }) {
                   </form>
                 ) : (
                   <div className="customer-actions">
-                    {canReview && loan.eligible === true && <button type="button" className="app-button" onClick={() => chooseAction('approve')}>Approve application</button>}
-                    {canReview && <button type="button" className="app-button" onClick={() => chooseAction('reject')}>Reject application</button>}
-                    {canDisburse && <button type="button" className="app-button" onClick={() => chooseAction('disburse')}>Disburse loan</button>}
+                    {canReview && loan.eligible === true && <button type="button" className="app-button button-primary" onClick={() => chooseAction('approve')}>Approve application</button>}
+                    {canReview && <button type="button" className="app-button button-danger" onClick={() => chooseAction('reject')}>Reject application</button>}
+                    {canDisburse && <button type="button" className="app-button button-primary" onClick={() => chooseAction('disburse')}>Disburse loan</button>}
                   </div>
                 )}
               </div>
@@ -256,7 +287,7 @@ function LoanDetails({ id, initialNotice }) {
                   <>
                     <p>Submit this draft for eligibility assessment? You cannot edit it after submission.</p>
                     <div className="customer-actions">
-                      <button type="button" className="app-button" disabled={submitting} onClick={submit}>
+                      <button type="button" className="app-button button-primary" disabled={submitting} onClick={submit}>
                         {submitting ? 'Submitting…' : 'Confirm submission'}
                       </button>
                       <button type="button" className="app-button" disabled={submitting} onClick={() => setConfirming(false)}>Cancel</button>
@@ -278,30 +309,15 @@ function LoanDetails({ id, initialNotice }) {
               {!disbursement && !disbursementError && <p role="status">Loading disbursement…</p>}
               {disbursement && (
                 <dl className="customer-details">
-                  <div><dt>Application</dt><dd>{disbursement.applicationNumber}</dd></div>
+                  <div><dt>Application</dt><dd className="reference-text">{disbursement.applicationNumber}</dd></div>
                   <div><dt>Customer</dt><dd>{disbursement.customerName || '—'}</dd></div>
-                  <div><dt>Disbursed amount</dt><dd>{money(disbursement.amount)}</dd></div>
-                  <div><dt>Transaction reference</dt><dd>{disbursement.reference}</dd></div>
+                  <div><dt>Disbursed amount</dt><dd className="numeric">{money(disbursement.amount)}</dd></div>
+                  <div><dt>Transaction reference</dt><dd className="reference-text">{disbursement.reference}</dd></div>
                   <div><dt>Disbursed at</dt><dd>{timestamp(disbursement.disbursedAt)}</dd></div>
                 </dl>
               )}
             </section>
           )}
-          <section className="app-panel loan-panel">
-            <h2>Eligibility assessment</h2>
-            {loan.eligible == null && <p className="muted">Assessment is unavailable until submission.</p>}
-            <dl className="customer-details">
-              <div><dt>Result</dt><dd>{loan.eligible == null ? 'Pending assessment' : loan.eligible ? 'Eligible' : 'Ineligible'}</dd></div>
-              <div><dt>Proposed EMI</dt><dd>{money(loan.proposedEmi)}</dd></div>
-              <div><dt>FOIR</dt><dd>{loan.foirPercentage == null ? '—' : Number(loan.foirPercentage).toFixed(2) + '%'}</dd></div>
-            </dl>
-            {reasons.length > 0 && (
-              <div className="loan-reasons">
-                <h3>Eligibility reasons</h3>
-                <ul>{reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>
-              </div>
-            )}
-          </section>
           <section className="app-panel loan-panel">
             <h2>Application history</h2>
             {historyError && <p role="alert" className="error-message">{historyError}</p>}
@@ -309,14 +325,14 @@ function LoanDetails({ id, initialNotice }) {
             {history?.length === 0 && <p className="muted">No history records yet.</p>}
             {history?.length > 0 && (
               <div className="table-scroll" role="region" aria-label="Application history" tabIndex="0">
-                <table className="loans-table loan-history">
+                <table className="loans-table loan-history record-table">
                   <thead><tr><th>Action</th><th>Previous status</th><th>New status</th><th>Performed by</th><th>Timestamp</th><th>Remarks</th></tr></thead>
                   <tbody>
                     {history.map((entry) => (
                       <tr key={entry.historyId}>
                         <th scope="row">{entry.action}</th><td>{loanStatus(entry.oldStatus)}</td>
                         <td>{loanStatus(entry.newStatus)}</td><td>{entry.performedBy}</td>
-                        <td>{timestamp(entry.performedAt)}</td><td>{entry.remarks || '—'}</td>
+                        <td>{timestamp(entry.performedAt)}</td><td className="table-description">{entry.remarks || '—'}</td>
                       </tr>
                     ))}
                   </tbody>

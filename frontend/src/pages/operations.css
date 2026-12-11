@@ -1,20 +1,39 @@
-.report-selector { margin: 0.7rem 0 1rem; max-width: 25rem; }
-.report-selector select {
-  width: 100%;
-  min-height: 2.75rem;
-  padding: 0.5rem;
-  border: 1px solid #a8b9cd;
-  border-radius: 0.4rem;
-  background: white;
-  color: inherit;
-  font: inherit;
-}
-.report-filters { border: 0; padding: 0; min-width: 0; margin-inline: 0; }
+.report-selector { margin: 0.7rem 0 0.85rem; max-width: 24rem; }
+.report-panel h2 { margin-bottom: 0.65rem; }
+.report-filters { border: 0; padding: 0; min-width: 0; margin: 0 0 0.85rem; }
+.report-filters > div { min-width: 0; }
+.report-filters button { min-height: 2.8rem; }
 .report-filters input[type="date"] { display: block; }
 .report-filters .branch-toggle { display: flex; align-items: center; gap: 0.35rem; padding-block: 0.5rem; }
-.branch-toggle input { width: auto; }
-.utility-feedback { margin-top: 0.8rem; }
-.utility-feedback p { margin: 0.35rem 0; }
-.utility-result[data-result="SUCCESS"] { background: #e5f3ea; color: #1c5f46; }
-.utility-result[data-result="PARTIAL"] { background: #f9efd1; color: #694a09; }
-.utility-result[data-result="FAILED"] { background: #fae9ea; color: #862e36; }
+
+.utilities-page, .utility-overview { display: grid; gap: 0.75rem; }
+.utilities-heading { margin-bottom: 0; }
+.utility-overview {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-items: start;
+}
+.utility-panel { padding: 0.85rem; }
+.utility-panel h2, .utility-panel p { margin-bottom: 0.55rem; }
+.utility-actions { gap: 0.5rem; }
+.utility-download-note { margin-top: 0.45rem; }
+
+.utility-panel .utility-feedback { margin: 0.65rem 0 0; }
+.utility-result-panel {
+  padding: 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--page);
+}
+.utility-result-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.4rem; }
+.utility-result-counts { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; }
+.utility-result-counts dt { color: var(--muted); }
+.utility-result-counts dd { margin: 0; font-weight: 600; }
+.utility-result-panel .utility-result-error { margin: 0.55rem 0 0; overflow-wrap: anywhere; }
+
+.utility-table th, .utility-table td { padding: 0.5rem 0.55rem; }
+.utility-table .utility-count { text-align: right; }
+.utility-table td:last-child { overflow-wrap: anywhere; }
+
+@media (max-width: 48rem) {
+  .utility-overview { grid-template-columns: minmax(0, 1fr); }
+}

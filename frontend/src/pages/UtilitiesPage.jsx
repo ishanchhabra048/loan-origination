@@ -95,76 +95,85 @@ export default function UtilitiesPage() {
   const loadingHistory = (!alerts && !alertsError) || (!runs && !runsError);
 
   return (
-    <>
-      <header className="customer-heading">
+    <div className="utilities-page">
+      <header className="customer-heading utilities-heading">
         <h1>Utilities</h1>
         <button type="button" className="app-button" onClick={refresh} disabled={running || loadingHistory}>
           Refresh alerts and history
         </button>
       </header>
-      <section className="app-panel loan-panel">
-        <h2>Overdue Review Utility</h2>
-        <p>Checks pending under-review applications, records overdue alerts once per application, generates the pending review CSV, and logs the run result.</p>
-        <p className="muted">Download the existing CSV for the current business date.</p>
-        <div className="customer-actions">
-          <button type="button" className="app-button" onClick={runNow} disabled={running}>
-            {running ? 'Running…' : 'Run Utility Now'}
-          </button>
-          <button type="button" className="app-button" onClick={downloadCsv} disabled={downloading}>
-            {downloading ? 'Downloading…' : 'Download CSV'}
-          </button>
-        </div>
-        {downloadError && <p role="alert" className="error-message utility-feedback">{downloadError}</p>}
-        {running && <p role="status" className="utility-feedback">Running overdue review…</p>}
-        {runError && <p role="alert" className="error-message utility-feedback">{runError}</p>}
-        {latest && (
-          <div className="utility-feedback" role={latest.result === 'FAILED' ? 'alert' : 'status'}>
-            <p><ResultBadge result={latest.result} /> {resultMessages[latest.result]}</p>
-            <p>Applications processed: {latest.applicationsProcessed}. Alerts created: {latest.alertsCreated}.</p>
-            {latest.errorMessage && <p>{latest.errorMessage}</p>}
+      <div className="utility-overview">
+        <section className="app-panel utility-panel">
+          <h2>Overdue Review Utility</h2>
+          <p>Checks applications under review, records one overdue alert per application, generates the pending review CSV, and logs the run.</p>
+          <div className="customer-actions utility-actions">
+            <button type="button" className="app-button button-primary" onClick={runNow} disabled={running}>
+              {running ? 'Running…' : 'Run Utility Now'}
+            </button>
+            <button type="button" className="app-button" onClick={downloadCsv} disabled={downloading}>
+              {downloading ? 'Downloading…' : 'Download CSV'}
+            </button>
           </div>
-        )}
-      </section>
-      <section className="app-panel loan-panel">
-        <h2>CoreDataPush Utility</h2>
-        <p>Automatically finds disbursed applications, writes their records to NG_CORE_BANKING, and moves them to EXIT after a successful push.</p>
-        <p className="muted">View the SYSTEM core data push entry in application history. CoreDataPush execution logs are not available through the current API.</p>
-      </section>
-      <section className="app-panel loan-panel">
+          <p className="muted utility-download-note">Download CSV uses the report already generated for the current business date.</p>
+          {downloadError && <p role="alert" className="error-message utility-feedback">{downloadError}</p>}
+          {running && <p role="status" className="utility-feedback">Running overdue review…</p>}
+          {runError && <p role="alert" className="error-message utility-feedback">{runError}</p>}
+          {latest && (
+            <div className="utility-feedback utility-result-panel" role={latest.result === 'FAILED' ? 'alert' : 'status'}>
+              <p className="utility-result-heading">
+                <ResultBadge result={latest.result} />
+                <span>{resultMessages[latest.result]}</span>
+              </p>
+              <dl className="utility-result-counts numeric">
+                <div><dt>Applications processed</dt><dd>{latest.applicationsProcessed}</dd></div>
+                <div><dt>Alerts created</dt><dd>{latest.alertsCreated}</dd></div>
+              </dl>
+              {latest.errorMessage && <p className="utility-result-error">{latest.errorMessage}</p>}
+            </div>
+          )}
+        </section>
+        <section className="app-panel utility-panel">
+          <h2>CoreDataPush Utility</h2>
+          <p>Automatically pushes disbursed applications to NG_CORE_BANKING and moves them to EXIT once the push succeeds.</p>
+          <p className="muted">Look for the SYSTEM entry in application history. The current API does not expose CoreDataPush execution logs.</p>
+        </section>
+      </div>
+      <section className="app-panel utility-panel">
         <h2>System Alerts</h2>
         <p className="muted">These historical alerts may include applications that have since left review. See the Overdue Reviews report for current cases.</p>
         {!alerts && !alertsError && <p role="status">Loading alerts…</p>}
         {alertsError && <p role="alert" className="error-message">{alertsError}</p>}
-        {alerts?.length === 0 && <p>No alerts recorded.</p>}
+        {alerts?.length === 0 && <p className="muted">No alerts recorded.</p>}
         {alerts?.length > 0 && (
           <div className="table-scroll" role="region" aria-label="System alerts" tabIndex="0">
-            <table className="loans-table">
+            <table className="loans-table utility-table">
               <thead><tr><th>Alert ID</th><th>Application ID</th><th>Alert type</th><th>Created</th><th>Action</th></tr></thead>
               <tbody>{alerts.map((alert) => (
                 <tr key={alert.alertId}>
-                  <th scope="row">{alert.alertId}</th><td>{alert.applicationId}</td>
+                  <th scope="row" className="reference-text">{alert.alertId}</th><td className="reference-text">{alert.applicationId}</td>
                   <td>{alert.alertType}</td><td>{timestamp(alert.createdAt)}</td>
-                  <td><Link to={'/loans/' + alert.applicationId}>View Application</Link></td>
+                  <td><Link to={'/loans/' + alert.applicationId} aria-label={'View application ' + alert.applicationId}>View Application</Link></td>
                 </tr>
               ))}</tbody>
             </table>
           </div>
         )}
       </section>
-      <section className="app-panel loan-panel">
+      <section className="app-panel utility-panel">
         <h2>Utility Execution History</h2>
         {!runs && !runsError && <p role="status">Loading execution history…</p>}
         {runsError && <p role="alert" className="error-message">{runsError}</p>}
-        {runs?.length === 0 && <p>No overdue review runs recorded.</p>}
+        {runs?.length === 0 && <p className="muted">No overdue review runs recorded.</p>}
         {runs?.length > 0 && (
           <div className="table-scroll" role="region" aria-label="Utility execution history" tabIndex="0">
-            <table className="loans-table loan-history">
-              <thead><tr><th>Utility</th><th>Run ID</th><th>Started</th><th>Completed</th><th>Result</th><th>Applications processed</th><th>Alerts created</th><th>Error</th></tr></thead>
+            <table className="loans-table loan-history utility-table">
+              <thead><tr><th>Utility</th><th>Run ID</th><th>Started</th><th>Completed</th><th>Result</th><th className="utility-count">Applications processed</th><th className="utility-count">Alerts created</th><th>Error</th></tr></thead>
               <tbody>{runs.map((run) => (
                 <tr key={run.runId}>
-                  <td>{run.utilityName}</td><th scope="row">{run.runId}</th>
+                  <td>{run.utilityName}</td><th scope="row" className="reference-text">{run.runId}</th>
                   <td>{timestamp(run.startedAt)}</td><td>{timestamp(run.completedAt)}</td>
-                  <td><ResultBadge result={run.result} /></td><td>{run.applicationsProcessed}</td><td>{run.alertsCreated}</td>
+                  <td><ResultBadge result={run.result} /></td>
+                  <td className="utility-count">{run.applicationsProcessed}</td><td className="utility-count">{run.alertsCreated}</td>
                   <td>{run.errorMessage || '—'}</td>
                 </tr>
               ))}</tbody>
@@ -172,10 +181,10 @@ export default function UtilitiesPage() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
 
 function ResultBadge({ result }) {
-  return <span className="status-label utility-result" data-result={result}>{result}</span>;
+  return <span className="status-label" data-result={result}>{result}</span>;
 }

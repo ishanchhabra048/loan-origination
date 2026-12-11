@@ -27,7 +27,7 @@ export default function LoansPage() {
     <>
       <header className="customer-heading">
         <h1>Loan Applications</h1>
-        <Link to="/loans/new" className="app-button customer-action">New Application</Link>
+        <Link to="/loans/new" className="app-button customer-action button-primary">New Application</Link>
       </header>
       <section className="app-panel loan-panel">
         {error && <p className="error-message" role="alert">{error}</p>}
@@ -52,19 +52,19 @@ export default function LoansPage() {
             </div>
             {matches.length === 0 ? <p className="muted">{loans.length ? 'No applications match the filters.' : 'No loan applications yet.'}</p> : (
               <div className="table-scroll" role="region" aria-label="Loan applications" tabIndex="0">
-                <table className="loans-table">
-                  <thead><tr><th>Application</th><th>Customer ID</th><th>Product</th><th>Requested amount</th><th>Tenure</th><th>Status</th><th>Application date</th><th>Actions</th></tr></thead>
+                <table className="loans-table record-table">
+                  <thead><tr><th>Application</th><th>Customer ID</th><th>Product</th><th className="table-number">Requested amount</th><th className="table-number">Tenure</th><th>Status</th><th>Application date</th><th>Actions</th></tr></thead>
                   <tbody>
                     {matches.map((loan) => (
                       <tr key={loan.applicationId}>
-                        <th scope="row">{loan.applicationNumber}</th>
-                        <td>{loan.customerId}</td><td>{loan.product}</td><td>{money(loan.requestedAmount)}</td>
-                        <td>{loan.tenureMonths} months</td>
+                        <th scope="row" className="reference-text table-description">{loan.applicationNumber}</th>
+                        <td>{loan.customerId}</td><td>{loan.product}</td><td className="table-number">{money(loan.requestedAmount)}</td>
+                        <td className="table-number">{loan.tenureMonths} months</td>
                         <td><span className="status-label" data-status={loan.status}>{loanStatus(loan.status)}</span></td>
                         <td>{displayDate(loan.createdAt)}</td>
                         <td className="loan-links">
-                          <Link to={'/loans/' + loan.applicationId}>View</Link>
-                          {loan.status === 'DRAFT' && <Link to={'/loans/' + loan.applicationId + '/edit'}>Edit</Link>}
+                          <Link to={'/loans/' + loan.applicationId} aria-label={'View application ' + loan.applicationNumber}>View</Link>
+                          {loan.status === 'DRAFT' && <Link to={'/loans/' + loan.applicationId + '/edit'} aria-label={'Edit application ' + loan.applicationNumber}>Edit</Link>}
                         </td>
                       </tr>
                     ))}

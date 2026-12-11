@@ -71,31 +71,42 @@ export default function CreateCustomerPage() {
       ) : (
         <form className="customer-form" onSubmit={save} noValidate>
           {errorMessage && <p className="error-message" role="alert">{errorMessage}</p>}
-          <div>
-            <label htmlFor="customer-name">Full name</label>
-            <input id="customer-name" name="name" value={form.name} onChange={updateField} maxLength={100} required />
-          </div>
-          <div>
-            <label htmlFor="customer-dob">Date of birth</label>
-            <input id="customer-dob" name="dateOfBirth" type="date" value={form.dateOfBirth}
-              onChange={updateField} max={today()} required />
-          </div>
-          <div>
-            <label htmlFor="customer-mobile">Mobile number</label>
-            <input id="customer-mobile" name="mobile" type="tel" inputMode="numeric" value={form.mobile}
-              onChange={updateField} aria-describedby="customer-mobile-hint" required />
-            <small id="customer-mobile-hint" className="muted">Enter 10 digits.</small>
-          </div>
-          <div>
-            <label htmlFor="customer-address">Address</label>
-            <textarea id="customer-address" name="address" value={form.address} onChange={updateField} maxLength={255} required />
-          </div>
-          <div>
-            <label htmlFor="customer-kyc">KYC details</label>
-            <textarea id="customer-kyc" name="kycDetails" value={form.kycDetails} onChange={updateField} maxLength={255} required />
-          </div>
+          <p className="muted form-note">All fields are required.</p>
+          <fieldset className="form-group">
+            <legend>Personal and contact information</legend>
+            <div className="form-grid">
+              <div className="form-wide">
+                <label htmlFor="customer-name">Full name</label>
+                <input id="customer-name" name="name" value={form.name} onChange={updateField} maxLength={100} required />
+              </div>
+              <div>
+                <label htmlFor="customer-dob">Date of birth</label>
+                <input id="customer-dob" name="dateOfBirth" type="date" value={form.dateOfBirth}
+                  onChange={updateField} max={today()} required />
+              </div>
+              <div>
+                <label htmlFor="customer-mobile">Mobile number</label>
+                <input id="customer-mobile" name="mobile" type="tel" inputMode="numeric" value={form.mobile}
+                  onChange={updateField} aria-describedby="customer-mobile-hint" required />
+                <small id="customer-mobile-hint" className="muted">Enter 10 digits.</small>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset className="form-group">
+            <legend>Address and KYC</legend>
+            <div className="form-grid">
+              <div>
+                <label htmlFor="customer-address">Address</label>
+                <textarea id="customer-address" name="address" value={form.address} onChange={updateField} maxLength={255} required />
+              </div>
+              <div>
+                <label htmlFor="customer-kyc">KYC details</label>
+                <textarea id="customer-kyc" name="kycDetails" value={form.kycDetails} onChange={updateField} maxLength={255} required />
+              </div>
+            </div>
+          </fieldset>
           <div className="customer-actions">
-            <button type="submit" className="app-button customer-action" disabled={saving}>
+            <button type="submit" className="app-button customer-action button-primary" disabled={saving}>
               {saving ? 'Saving…' : 'Save customer'}
             </button>
             <Link to="/customers">Cancel</Link>

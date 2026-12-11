@@ -24,6 +24,18 @@ const descriptions = {
   'overdue-reviews': 'Current under-review applications waiting more than two calendar days, as of the backend business date.',
   'customers-without-disbursement': 'Customers with at least one loan application who have never received a disbursement.',
 };
+const reportColumnStyles = {
+  applicationNumber: 'reference-text table-description',
+  customerName: 'table-description',
+  branchName: 'table-description',
+  requestedAmount: 'table-number',
+  totalRequestedAmount: 'table-number',
+  totalDisbursedAmount: 'table-number',
+  proposedEmi: 'table-number',
+  applicationCount: 'table-number',
+  disbursementCount: 'table-number',
+  daysWaiting: 'table-number',
+};
 
 function readReportRows(json) {
   // Preserve SQL decimal amounts as text for INR formatting when the browser exposes the JSON source.
@@ -141,7 +153,7 @@ function ReportPanel({ report }) {
   const columns = reportColumns(report, filters);
 
   return (
-    <section className="app-panel loan-panel">
+    <section className="app-panel loan-panel report-panel">
       <h2>{reportNames[report]}</h2>
       {descriptions[report] && <p className="muted">{descriptions[report]}</p>}
       <form onSubmit={generate} noValidate>
@@ -187,7 +199,7 @@ function ReportPanel({ report }) {
               </label>
             </>
           )}
-          <button className="app-button" type="submit">{loading ? 'Generating…' : 'Generate Report'}</button>
+          <button className="app-button button-primary" type="submit">{loading ? 'Generating…' : 'Generate Report'}</button>
         </fieldset>
       </form>
       {loading && <p role="status">Loading report…</p>}
@@ -195,12 +207,16 @@ function ReportPanel({ report }) {
       {rows?.length === 0 && <p role="status" className="muted">No results for this report.</p>}
       {rows?.length > 0 && (
         <div className="table-scroll" role="region" aria-label={reportNames[report] + ' results'} tabIndex="0">
-          <table className="loans-table">
-            <thead><tr>{columns.map(([label]) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <table className="loans-table record-table">
+            <thead>
+              <tr>{columns.map(([label, field]) => (
+                <th key={field} className={reportColumnStyles[field] === 'table-number' ? 'table-number' : undefined} scope="col">{label}</th>
+              ))}</tr>
+            </thead>
             <tbody>
               {rows.map((row, index) => (
                 <tr key={index}>{columns.map(([, field, format]) => (
-                  <td key={field}>{format ? format(row[field]) : row[field] ?? '—'}</td>
+                  <td key={field} className={reportColumnStyles[field]}>{format ? format(row[field]) : row[field] ?? '—'}</td>
                 ))}</tr>
               ))}
             </tbody>

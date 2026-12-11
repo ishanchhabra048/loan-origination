@@ -9,9 +9,10 @@ export default function MainLayout() {
 
   return (
     <div className="app-layout">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Navbar menuOpen={menuOpen} onToggleMenu={() => setMenuOpen(!menuOpen)} />
       <Sidebar menuOpen={menuOpen} onNavigate={() => setMenuOpen(false)} />
-      <main className="app-content">
+      <main id="main-content" className="app-content" tabIndex={-1}>
         <Outlet />
       </main>
     </div>
