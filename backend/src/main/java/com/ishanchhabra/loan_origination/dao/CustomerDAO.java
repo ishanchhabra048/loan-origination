@@ -30,8 +30,8 @@ public class CustomerDAO {
 
         String sql = """
                 INSERT INTO customer
-                (name, date_of_birth, mobile, address, kyc_details)
-                VALUES (?, ?, ?, ?, ?)
+                (name, date_of_birth, mobile, address, kyc_details, created_at)
+                VALUES (?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))
                 """;
 
         try (Connection connection = connectionFactory.getConnection();
@@ -45,6 +45,7 @@ public class CustomerDAO {
             statement.setString(3, customer.getMobile());
             statement.setString(4, customer.getAddress());
             statement.setString(5, customer.getKycDetails());
+            statement.setObject(6, customer.getCreatedAt());
 
             int rowsAffected = statement.executeUpdate();
 

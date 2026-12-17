@@ -74,6 +74,10 @@ public class CustomerService {
             );
         }
 
+        validateLength(customer.getName(), 100, "Customer name");
+        validateLength(customer.getAddress(), 255, "Customer address");
+        validateLength(customer.getKycDetails(), 255, "KYC details");
+
         // Check duplicate mobile number
         Customer existingCustomer =
                 customerDAO.findByMobile(customer.getMobile());
@@ -84,8 +88,14 @@ public class CustomerService {
             );
         }
 
-        // Save customer in MySQL
+        customer.setCreatedAt(businessClock.now());
         return customerDAO.save(customer);
+    }
+
+    private void validateLength(String value, int limit, String field) {
+        if (value.codePointCount(0, value.length()) > limit) {
+            throw new IllegalArgumentException(field + " must be at most " + limit + " characters");
+        }
     }
 
     // 2. Find customer by ID

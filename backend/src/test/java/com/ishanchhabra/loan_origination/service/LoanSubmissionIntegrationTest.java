@@ -37,6 +37,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -78,6 +79,112 @@ class LoanSubmissionIntegrationTest {
         Customer customer = new Customer("Day Three Test Customer",
                 LocalDate.of(1990, 11, 30), mobile, "Test Address", "TEST-KYC");
         customerId = customerDAO.save(customer);
+    }
+
+    private String draftJson() {
+        return """
+                {"customerId":%d,"product":"PERSONAL","branchCode":"BR001","branchName":"Delhi",
+                 "requestedAmount":50000.000,"tenureMonths":12,"monthlyIncome":30000.50,
+                 "existingMonthlyObligations":5000.25}
+                """.formatted(customerId);
+    }
+
+    private void assertRejectedDrafts(List<String> invalidBodies, String message) throws Exception {
+        for (String body : invalidBodies) {
+            mvc.perform(post("/api/loans").contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString(message)));
+        }
+        assertTrue(service.getApplicationsByCustomer(customerId).isEmpty());
+
+        long id = service.createApplication(personalDraft());
+        String before = mvc.perform(get("/api/loans/{id}", id)).andReturn().getResponse().getContentAsString();
+        for (String body : invalidBodies) {
+            mvc.perform(put("/api/loans/{id}", id).contentType(MediaType.APPLICATION_JSON).content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(containsString(message)));
+            mvc.perform(get("/api/loans/{id}", id)).andExpect(status().isOk())
+                    .andExpect(content().string(before));
+        }
+    }
+
+    @Test
+    void rejectsInvalidTenureOnCreateAndEdit() throws Exception {
+        String draft = draftJson();
+        assertRejectedDrafts(List.of(
+                draft.replace(":12,", ":12.75,"),
+                draft.replace(":12,", ":null,"),
+                draft.replace("\"tenureMonths\":12,", ""),
+                draft.replace(":12,", ":0,"),
+                draft.replace(":12,", ":-1,"),
+                draft.replace(":12,", ":2147483648,")), "positive whole number");
+    }
+
+    @Test
+    void rejectsInexactAndOversizedMoneyOnCreateAndEdit() throws Exception {
+        String draft = draftJson();
+        String overflow = "10000000000000";
+        assertRejectedDrafts(List.of(
+                draft.replace("50000.000", "49999.999"),
+                draft.replace("50000.000", "50000.001"),
+                draft.replace("30000.50", "30000.001"),
+                draft.replace("5000.25", "5000.001"),
+                draft.replace("50000.000", overflow),
+                draft.replace("30000.50", overflow),
+                draft.replace("5000.25", overflow)), "two decimal places");
+    }
+
+    @Test
+    void acceptsExactMoneyAndChecksProductMinimumOnlyAtSubmission() throws Exception {
+        mvc.perform(post("/api/loans").contentType(MediaType.APPLICATION_JSON).content(draftJson()))
+                .andExpect(status().isCreated());
+        LoanApplication saved = service.getApplicationsByCustomer(customerId).get(0);
+        assertEquals(new BigDecimal("50000.00"), saved.getRequestedAmount());
+        assertEquals(new BigDecimal("30000.50"), saved.getMonthlyIncome());
+        assertEquals(new BigDecimal("5000.25"), saved.getExistingMonthlyObligations());
+        long id = saved.getApplicationId();
+        String edit = draftJson().replace("50000.000", "49999.99").replace("5000.25", "null");
+        mvc.perform(put("/api/loans/{id}", id).contentType(MediaType.APPLICATION_JSON).content(edit))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/loans/{id}/submit", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.existingMonthlyObligations").value(0.0))
+                .andExpect(jsonPath("$.status").value("REJECTED"))
+                .andExpect(jsonPath("$.eligibilityReasons").value(containsString("Requested amount")));
+    }
+
+    @Test
+    void checksCustomerLengthsAndUsesConfiguredDate() throws Exception {
+        String mobile = Long.toString(ThreadLocalRandom.current().nextLong(1_000_000_000L, 10_000_000_000L));
+        String customer = """
+                {"mobile":"%s","name":"%s","address":"%s","kycDetails":"%s",
+                 "dateOfBirth":"2026-11-30","createdAt":"2000-01-01T00:00:00"}
+                """.formatted(mobile, "N".repeat(100), "A".repeat(255), "K".repeat(255));
+        for (String invalid : List.of(customer.replaceFirst("NN", "NNN"),
+                customer.replaceFirst("AA", "AAA"), customer.replaceFirst("KK", "KKK"),
+                customer.replace("2026-11-30", "2026-12-01"))) {
+            mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON).content(invalid))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").isNotEmpty());
+            assertNull(customerDAO.findByMobile(mobile));
+        }
+        mvc.perform(post("/api/customers").contentType(MediaType.APPLICATION_JSON).content(customer))
+                .andExpect(status().isCreated());
+        Customer stored = customerDAO.findByMobile(mobile);
+        assertEquals(clock.today(), stored.getCreatedAt().toLocalDate());
+        assertEquals(100, stored.getName().length());
+        assertEquals(255, stored.getAddress().length());
+        assertEquals(255, stored.getKycDetails().length());
+    }
+
+    @Test
+    void persistsCurrentDateWithoutBusinessDateOverride() throws SQLException {
+        CustomerService customers = new CustomerService(customerDAO, new BusinessClock(""));
+        String mobile = Long.toString(ThreadLocalRandom.current().nextLong(1_000_000_000L, 10_000_000_000L));
+        Customer customer = new Customer("Clock Test", LocalDate.of(1990, 1, 1), mobile, "Delhi", "Test");
+        LocalDate start = LocalDate.now();
+        long id = customers.registerCustomer(customer);
+        LocalDate stored = customerDAO.findById(id).getCreatedAt().toLocalDate();
+        assertTrue(stored.equals(start) || stored.equals(LocalDate.now()));
     }
 
     @Test

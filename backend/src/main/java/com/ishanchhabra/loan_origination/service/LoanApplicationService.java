@@ -352,7 +352,7 @@ public class LoanApplicationService {
         if (application.getTenureMonths() <= 0) {
 
             throw new IllegalArgumentException(
-                    "Tenure must be positive");
+                    "Tenure must be a positive whole number of months within the integer range");
         }
 
         if (application.getMonthlyIncome() == null ||
@@ -374,6 +374,17 @@ public class LoanApplicationService {
 
             throw new IllegalArgumentException(
                     "Existing obligations cannot be negative");
+        }
+
+        validateMoney(application.getRequestedAmount(), "Requested amount");
+        validateMoney(application.getMonthlyIncome(), "Monthly income");
+        validateMoney(application.getExistingMonthlyObligations(), "Existing obligations");
+    }
+
+    // DECIMAL(15,2) allows 13 whole digits and two decimal places, without rounding.
+    private void validateMoney(BigDecimal value, String field) {
+        if (value.stripTrailingZeros().scale() > 2 || value.compareTo(new BigDecimal("9999999999999.99")) > 0) {
+            throw new IllegalArgumentException(field + " must fit 13 whole digits and two decimal places");
         }
     }
 

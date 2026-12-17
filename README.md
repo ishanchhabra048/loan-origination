@@ -23,7 +23,7 @@ React employee portal → Spring Boot REST API → MySQL
 | [backend/](backend/) | Maven wrapper, Spring Boot source and tests |
 | [backend/database/](backend/database/) | SQL schema, migrations and reports |
 | [frontend/](frontend/) | React application, CSS and npm lockfile |
-| [docs/](docs/) | Submission documents and historical database model |
+| [docs/](docs/) | Three submission PDFs |
 | `backend/var/` | Private runtime output, created as needed and ignored by Git |
 
 | Technology | Project configuration |
@@ -169,7 +169,7 @@ The dashboard status counts show each application's current state. When a loan m
 
 ## Reports and utilities
 
-The six ADMIN reports are available in the React portal and under `/api/reports`. [reports.sql](backend/database/reports.sql) contains the twelve parameterized query variants.
+The six ADMIN reports are available in the React portal and under `/api/reports`. [reports.sql](backend/database/reports.sql) contains twelve query variants across six report families. Eight use bind parameters and four require no input.
 
 | GET path | Filters and output |
 | --- | --- |
@@ -182,7 +182,7 @@ The six ADMIN reports are available in the React portal and under `/api/reports`
 
 **Overdue review.** The job checks pending reviews daily. ADMIN can also select **Run Utility Now**. It creates at most one persistent alert per overdue loan and exports all pending reviews with `OverdueFlag`. **Download CSV** serves the existing `pending_reviews_YYYYMMDD.csv` for the business date. A header-only CSV is valid when there are no pending reviews.
 
-**CoreDataPush.** The polling job reads `DISBURSED` loans and stores one simulated core record per application. It retries applications left in `DISBURSED` after an unsuccessful push. A successful push appears in loan history. There is no manual CoreDataPush endpoint.
+**CoreDataPush.** `DISBURSED → CoreDataPush processing → EXIT`. The utility automatically transfers customer and loan details into `NG_CORE_BANKING`, records `CORE_DATA_PUSH` as `SYSTEM` in application history and moves the loan to `EXIT` in one transaction. A unique application key prevents duplicate records. If the transaction rolls back, the loan remains `DISBURSED` for a later retry, including after restart.
 
 ## REST API overview
 
@@ -195,6 +195,10 @@ Use `POST /api/auth/login` with email and password to obtain a token. Send it as
 | Loan drafts and history | `GET` and `POST /api/loans`, `GET` and `PUT /api/loans/{id}`, `GET /api/loans/customer/{customerId}`, `POST /api/loans/{id}/submit`, `GET /api/loans/{id}/history` |
 | Credit and payout | `POST /api/loans/{id}/approve`, `/reject`, `/disburse`. `GET /api/loans/{id}/form` and `/disbursement` read stored results. |
 | Overdue utility | Under `/api/utilities/overdue-review`, use `POST /run` or `GET /alerts`, `/runs`, `/download`. |
+
+Customer registration allows up to 100 characters for the name and 255 each for the address and KYC details. The server sets the creation timestamp using the configured business date and current time.
+
+Loan creation and draft edits require positive whole months. Amount, income and obligations must fit `DECIMAL(15,2)` exactly. Extra trailing zeros are accepted. Omitting obligations defaults them to zero. Invalid precision or size returns HTTP 400 before a write. Product limits apply on submission, so a PERSONAL draft for INR 49,999.99 can be saved but fails eligibility.
 
 Submit and disburse require no body. Approval accepts an optional JSON `reason`. Rejection requires it. The backend supplies the audit identity.
 
@@ -237,17 +241,13 @@ Set-Location backend
 
 Integration classes are enabled by `LOAN_TEST_DB_URL`. Without it, those tests are skipped. Reports are written to `backend/target/surefire-reports/`. These tests create fictional records, so keep the test variables scoped to this terminal and use a fresh schema for future runs.
 
-**Phase 8.8 verification.** The frontend production build passed. The full Maven suite ran against isolated MySQL and passed all 88 tests, with zero failures, errors or skips. Live Chrome checks verified both roles, the loan workflow, restart persistence, all six reports, and scheduled and manual utility runs with CSV download. The production preview also passed layout and keyboard checks at 1440, 1024, 768 and 390 px. The Test Case Document records 78 documented scenarios.
+**Regression verification.** All 93 Maven tests passed across 15 suites against isolated MySQL, with no failures, errors or skips. Five new tests in `LoanSubmissionIntegrationTest` cover JSON draft requests, customer limits and registration dates. The production build passed. Chrome verified both roles, approval, form download, payout, automatic EXIT, all twelve report variants, the local favicon and CSV downloads. Earlier checks covered restart persistence, scheduled reviews and responsive layouts. The Test Case Document records 85 scenarios, including seven regression checks (REG-01 to REG-07).
 
 ## Submission documents
 
-| Document | Files |
-| --- | --- |
-| Design Document | [PDF](docs/Design_Document.pdf) · [editable DOCX](docs/Design_Document.docx) |
-| Final ER Diagram | [PDF](docs/ER_Diagram.pdf) · [PNG](docs/ER_Diagram.png) · [editable SVG](docs/ER_Diagram.svg) |
-| Test Case Document | [PDF](docs/Test_Case_Document.pdf) · [editable DOCX](docs/Test_Case_Document.docx) |
-
-The final ER diagram reflects the current SQL schema. The old [Workbench model](docs/loan-origination.mwb) and [original ER image](docs/er-diagram.png) are historical references. The Workbench model was left unchanged.
+- [Design Document](docs/Design_Document.pdf)
+- [ER Diagram](docs/ER_Diagram.pdf)
+- [Test Case Document](docs/Test_Case_Document.pdf)
 
 ## Troubleshooting
 
